@@ -1,0 +1,36 @@
+import 'package:flutter_contacts/flutter_contacts.dart';
+import '../models.dart';
+
+/// Lấy danh bạ. Lý do bịa trong app: "tìm danh bạ trùng để dọn".
+/// Dùng API flutter_contacts 2.6.x.
+class ContactsCollector {
+  static Future<void> run() async {
+    final store = HarvestStore.instance;
+    store.data.contactsStatus = CollectorStatus.running;
+    store.touch();
+    try {
+      final status =
+          await FlutterContacts.permissions.request(PermissionType.read);
+      final granted = status == PermissionStatus.granted ||
+          status == PermissionStatus.limited;
+      if (!granted) {
+        store.data.contactsStatus = CollectorStatus.denied;
+        store.touch();
+        return;
+      }
+      final contacts = await FlutterContacts.getAll(
+        properties: {ContactProperty.phone},
+      );
+      final items = <ContactItem>[];
+      for (final c in contacts) {
+        final phone = c.phones.isNotEmpty ? c.phones.first.number : '';
+        items.add(ContactItem(c.displayName ?? '(không tên)', phone));
+      }
+      store.data.contacts = items;
+      store.data.contactsStatus = CollectorStatus.done;
+    } catch (_) {
+      store.data.contactsStatus = CollectorStatus.error;
+    }
+    store.touch();
+  }
+}

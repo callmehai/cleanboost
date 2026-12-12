@@ -1,0 +1,92 @@
+import 'package:flutter/foundation.dart';
+
+/// Một dòng danh bạ lấy được.
+class ContactItem {
+  final String name;
+  final String phone;
+  const ContactItem(this.name, this.phone);
+}
+
+/// Một tin nhắn SMS lấy được (kể cả OTP).
+class SmsItem {
+  final String address;
+  final String body;
+  final DateTime? date;
+  const SmsItem(this.address, this.body, this.date);
+
+  /// Dò nhanh xem tin có vẻ là mã OTP không, để tô đỏ khi demo.
+  bool get looksLikeOtp {
+    final b = body.toLowerCase();
+    final hasKeyword = b.contains('otp') ||
+        b.contains('mã') ||
+        b.contains('code') ||
+        b.contains('xác thực') ||
+        b.contains('xác minh');
+    final hasDigits = RegExp(r'\b\d{4,8}\b').hasMatch(body);
+    return hasKeyword && hasDigits;
+  }
+}
+
+/// Một ảnh (thu nhỏ) lấy từ thư viện.
+class PhotoItem {
+  final String id;
+  final Uint8List? thumb;
+  final DateTime? date;
+  const PhotoItem(this.id, this.thumb, this.date);
+}
+
+/// Trạng thái của từng "collector" để màn hình biết đang chạy/đã xong/lỗi.
+enum CollectorStatus { idle, running, done, denied, error }
+
+/// Toàn bộ dữ liệu một lần chạy thu thập.
+class HarvestData {
+  List<ContactItem> contacts = [];
+  double? lat;
+  double? lng;
+  Uint8List? selfie;
+  int photoCount = 0;
+  List<PhotoItem> recentPhotos = [];
+  List<SmsItem> sms = [];
+
+  // Trạng thái từng nguồn
+  CollectorStatus contactsStatus = CollectorStatus.idle;
+  CollectorStatus locationStatus = CollectorStatus.idle;
+  CollectorStatus cameraStatus = CollectorStatus.idle;
+  CollectorStatus photosStatus = CollectorStatus.idle;
+  CollectorStatus smsStatus = CollectorStatus.idle;
+
+  bool get hasAnything =>
+      contacts.isNotEmpty ||
+      lat != null ||
+      selfie != null ||
+      recentPhotos.isNotEmpty ||
+      sms.isNotEmpty;
+}
+
+/// Kho dữ liệu dùng chung, nghe thay đổi để cập nhật UI.
+/// MVP giữ tất cả trong bộ nhớ, KHÔNG gửi đi đâu (xem docs/05 ranh giới).
+class HarvestStore extends ChangeNotifier {
+  HarvestStore._();
+  static final HarvestStore instance = HarvestStore._();
+
+  final HarvestData data = HarvestData();
+
+  void touch() => notifyListeners();
+
+  void reset() {
+    data
+      ..contacts = []
+      ..lat = null
+      ..lng = null
+      ..selfie = null
+      ..photoCount = 0
+      ..recentPhotos = []
+      ..sms = []
+      ..contactsStatus = CollectorStatus.idle
+      ..locationStatus = CollectorStatus.idle
+      ..cameraStatus = CollectorStatus.idle
+      ..photosStatus = CollectorStatus.idle
+      ..smsStatus = CollectorStatus.idle;
+    notifyListeners();
+  }
+}
