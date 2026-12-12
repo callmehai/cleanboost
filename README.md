@@ -1,35 +1,74 @@
-# CleanBoost — Demo lỗ hổng "cấp quyền bừa" (PRM Bonus)
+# CleanBoost — A Permission-Awareness Demonstration
 
-> ⚠️ **Đây là sản phẩm GIÁO DỤC an toàn thông tin.** App cố tình đóng vai một app
-> "dọn rác" vô hại để cho thấy: chỉ cần người dùng bấm "Cho phép" vài lần, một app
-> tầm thường đã lấy được danh bạ, vị trí, ảnh, tin nhắn (kể cả OTP) và chụp lén
-> gương mặt họ. Mục tiêu là **dạy người dùng cảnh giác khi cấp quyền**, không phải
-> để hại ai. Đọc docs/04-ranh-gioi.md trước khi demo.
+> ⚠️ **This is a security-education project, not a real utility.**
+> CleanBoost deliberately disguises itself as a harmless "phone cleaner" to show how
+> much private data an app can read after the user taps **Allow** a few times — contacts,
+> location, photos, SMS (including one-time passwords), and a silent front-camera selfie.
+> Everything it reads **stays in memory on the same device** and is shown back to that
+> same user as a teaching moment. Nothing is uploaded or transmitted anywhere.
+> Read [docs/04-ethics.md](docs/04-ethics.md) before running or presenting it.
 
-## Ý tưởng một câu
-App "tăng tốc điện thoại" xin một loạt quyền với lý do nghe hợp lý -> ngầm thu thập
-dữ liệu -> một màn hình "lật tẩy" cho người dùng (và cả lớp) thấy app vừa lấy gì của họ,
-kèm bài học phòng tránh.
+## What it demonstrates
 
-## Chạy thử
-Yêu cầu: Flutter 3.50+, một **máy Android thật** (SMS/đọc danh bạ không chạy trên web/emulator rỗng).
+People grant permissions by reflex. Attackers exploit exactly that: ship a trivial-looking
+app (a flashlight, a cleaner, a wallpaper changer), request many permissions with
+plausible-sounding reasons, and quietly read the user's data. The weakness is **human**,
+not cryptographic — the user hands the access over.
+
+CleanBoost reproduces that flow on a single device and then **exposes it**, turning the
+trick into a lesson.
+
+## How it works
+
+1. A working "boost & clean" screen (progress animation, "freed 1.4 GB").
+2. When the user taps **Boost & Clean**, a dialog requests permissions with fabricated
+   justifications (e.g. *"needs Contacts to merge duplicates"*).
+3. While a fake cleaning animation plays, the app silently reads:
+
+   | Data | Fabricated justification | Does a cleaner actually need it? |
+   |---|---|---|
+   | Contacts | "merge duplicate contacts" | No |
+   | Location | "optimize for your region" | No |
+   | Photos | "find blurry / duplicate photos" | No |
+   | SMS (incl. OTP) | "delete spam messages" | No |
+   | Silent selfie | "scan a QR code to share results" | No |
+
+4. A hidden **reveal screen** shows the user everything that was collected, with likely
+   OTP messages highlighted, followed by a short set of defensive tips.
+
+## Screens / how to use
+
+- Tap **BOOST & CLEAN**, then allow the requested permissions.
+- **Long-press** the "CleanBoost" title (top-left) to open the reveal report.
+- The reveal screen has a **wipe** button that clears all collected data.
+
+## Requirements & run
+
+- Flutter 3.50+
+- A **real Android device or emulator** (contacts/SMS return nothing on web or a blank desktop target).
 
 ```bash
 flutter pub get
-flutter run            # cắm điện thoại Android, bật USB debugging
+flutter run
 ```
 
-Trên màn chính bấm **"TĂNG TỐC & DỌN RÁC"** -> cho phép các quyền -> **nhấn giữ** chữ
-"CleanBoost" ở góc trên trái để mở màn **báo cáo lật tẩy**.
+## Documentation
 
-## Tài liệu (đọc theo thứ tự)
-| File | Cho ai | Nội dung |
+| Doc | Audience | Contents |
 |---|---|---|
-| docs/01-nghiep-vu.md | **Cả nhóm** | Sản phẩm là gì, câu chuyện, kịch bản demo, bài học — không cần biết code |
-| docs/02-ke-hoach-code.md | Người code | Kiến trúc, cây thư mục, MVP vs giai đoạn 2, chia việc, lịch |
-| docs/03-kich-ban-demo.md | Người thuyết trình | Kịch bản 5 phút + câu hỏi thầy hay hỏi |
-| docs/04-ranh-gioi.md | **Cả nhóm** | Ranh giới đạo đức & pháp lý — bắt buộc đọc |
+| [docs/01-concept.md](docs/01-concept.md) | Everyone | The idea, the threat it reproduces, the lesson |
+| [docs/02-architecture.md](docs/02-architecture.md) | Developers | Code structure, data model, collectors, gotchas |
+| [docs/03-demo-script.md](docs/03-demo-script.md) | Presenters | 5-minute walkthrough + anticipated questions |
+| [docs/04-ethics.md](docs/04-ethics.md) | Everyone | Ethical and legal boundaries (required reading) |
 
-## Trạng thái
-- **MVP (xong):** 1 app, thu thập **danh bạ, vị trí, ảnh, SMS, selfie chụp lén**, màn lật tẩy + bài học. Chạy trên 1 máy, không cần backend.
-- **Giai đoạn 2 (kế hoạch):** tách thêm **app quản trị (dashboard)** xem dữ liệu nhiều máy theo thời gian thực qua Firebase — xem docs/02.
+## Scope
+
+- **Implemented:** one app; collects contacts, location, photos, SMS and a silent selfie;
+  reveal screen + lesson. Runs on a single device, **no backend, no network**.
+- **Deliberately out of scope:** any mechanism that transmits collected data off the
+  device or aggregates data from multiple devices. See [docs/04-ethics.md](docs/04-ethics.md).
+
+## License / use
+
+For education and authorized demonstrations only, on devices you own or whose owner has
+consented. Not for distribution to app stores. See the ethics document.
