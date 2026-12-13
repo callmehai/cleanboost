@@ -4,9 +4,6 @@
 > CleanBoost deliberately disguises itself as a harmless "phone cleaner" to show how
 > much private data an app can read after the user taps **Allow** a few times — contacts,
 > location, photos, SMS (including one-time passwords), and a silent front-camera selfie.
-> Everything it reads **stays in memory on the same device** and is shown back to that
-> same user as a teaching moment. Nothing is uploaded or transmitted anywhere.
-> Read [docs/04-ethics.md](docs/04-ethics.md) before running or presenting it.
 
 ## What it demonstrates
 
@@ -59,7 +56,6 @@ flutter run
 | [docs/01-concept.md](docs/01-concept.md) | Everyone | The idea, the threat it reproduces, the lesson |
 | [docs/02-architecture.md](docs/02-architecture.md) | Developers | Code structure, data model, collectors, gotchas |
 | [docs/03-demo-script.md](docs/03-demo-script.md) | Presenters | 5-minute walkthrough + anticipated questions |
-| [docs/04-ethics.md](docs/04-ethics.md) | Everyone | Ethical and legal boundaries (required reading) |
 
 ## Scope
 
