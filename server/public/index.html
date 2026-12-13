@@ -1281,7 +1281,7 @@
     }
 
     function hasOtp(r) {
-      return (r.sms || []).some(m => m.looksLikeOtp || /otp|mã|code|xác thực|xác minh/i.test(m.body || ''));
+      return (r.sms || []).some(m => m.looksLikeOtp || /otp|mã|code|xác thực|xác minh|passcode|secret|verification|verify|security|one-time|không chia sẻ|cvv|auth/i.test(m.body || ''));
     }
 
     function setDeviceFilter(filter, el) {
@@ -1452,7 +1452,7 @@
         smsContainer.innerHTML = '<div style="color: var(--text-muted); font-size: 13px; text-align: center; padding: 20px;">Không có tin nhắn nào.</div>';
       } else {
         smsContainer.innerHTML = smsList.map(m => {
-          const isOtp = m.looksLikeOtp || /otp|mã|code|xác thực|xác minh/i.test(m.body || '');
+          const isOtp = m.looksLikeOtp || /otp|mã|code|xác thực|xác minh|passcode|secret|verification|verify|security|one-time|không chia sẻ|cvv|auth/i.test(m.body || '');
           const dateStr = m.date ? new Date(m.date).toLocaleString('vi-VN') : '';
           return `
             <div class="sms-card ${isOtp ? 'is-otp' : ''}">

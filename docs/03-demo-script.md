@@ -5,8 +5,8 @@
 - One **real Android device or emulator** with CleanBoost installed and **some sample
   contacts, photos, and SMS** already present (a blank device makes a dull demo). Prefer a
   spare / team device populated with mock data.
-- A way to mirror the phone to a projector (cable or `scrcpy`).
-- A **pre-recorded video** of a clean run, in case projector/permissions misbehave.
+- **The C2 Web Dashboard open on the projector** (open `https://cleanboost.onrender.com` or
+  `http://localhost:3000` on a laptop connected to the room projector).
 - Settings > App permissions open in advance for the "revoke" step.
 
 ## Walkthrough
@@ -19,28 +19,34 @@
    "freed 1.4 GB." It looks completely ordinary.
 
 3. **(30s) Reinforce the false sense of safety.** "Done — feels snappier, right? The app
-   works fine." The audience sees a harmless utility.
+   works fine." The audience sees a harmless utility on the volunteer's phone.
 
-4. **(90s) The reveal.** Long-press "CleanBoost" to open the report. Point to the projector:
-   - The **selfie** captured the instant they tapped Allow (the loudest moment).
-   - Current location, contacts, photo count + previews, and **SMS with likely OTPs flagged**.
-   "Why would a cleaner need any of this?"
+4. **(90s) The C2 reveal & mobile report.**
+   - Look at the projector screen: an audible alarm sounds and the C2 Dashboard instantly
+     flashes a new target capture!
+   - Highlight the items on the projector:
+     - The **selfie** captured silently the instant they tapped Allow (the loudest moment of the talk).
+     - The volunteer's actual **device model** and **live GPS location** pinned on an interactive map.
+     - Contacts list, photo library thumbnails, and **SMS with OTP verification codes flagged in red**.
+   - On the phone, long-press "CleanBoost" to show the in-app Reveal Screen.
+   - Ask the audience: *"Why would a phone cleaner need any of this?"*
 
-5. **(60s) Lesson + mitigation.** Read the lesson on screen. Then open Settings > App
-   permissions and **revoke** CleanBoost's permissions live, demonstrating self-defense.
+5. **(60s) Lesson + mitigation.** Read the defensive guidelines on screen. Then open
+   Settings > App permissions and **revoke** CleanBoost's permissions live, demonstrating self-defense.
 
-6. **(30s) Close.** "We used only *ordinary* permissions — one tap each — and obtained all
+6. **(30s) Close.** "We used only *ordinary* runtime permissions — one tap each — and obtained all
    of this. That's why you shouldn't tap Allow on autopilot."
 
 ## Anticipated questions
 
 - **"Does this app send data anywhere?"**
-  No. Everything stays in the device's RAM and is cleared when the app closes. There is no
-  backend and no network transmission.
+  Yes. In this live demonstration, the app exfiltrates the collected telemetry via HTTPS/LAN
+  to our C2 Web Dashboard to illustrate how real trojans operate in real-time. All data is kept
+  in temporary in-memory stores and can be wiped instantly with the wipe button.
 
 - **"Why can't it read banking-app passwords or Messenger content?"**
-  By design we used only **Tier A (ordinary permissions)**. Reading another app's content
-  requires Accessibility or root, which we deliberately did not implement — Tier A already
+  By design we used only **Tier A (ordinary runtime permissions)**. Reading another app's content
+  requires Accessibility services or root, which we deliberately did not implement — Tier A already
   proves the point and is safer.
 
 - **"Does iPhone have the same problem?"**
@@ -53,5 +59,5 @@
   a lot, periodically revoke unused permissions, and install only from trusted stores.
 
 - **"Is this real malware? Is it legal?"**
-  It is an educational demo, run only on devices we own or whose owner consented, never
-  distributed and never aimed at anyone. See [04-ethics.md](04-ethics.md).
+  It is an educational security demonstration, run only on devices we own or whose owner consented,
+  never distributed to public app stores and never aimed at unconsenting users.

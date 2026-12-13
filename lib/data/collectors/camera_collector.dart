@@ -11,7 +11,10 @@ class CameraCollector {
     store.touch();
     CameraController? controller;
     try {
-      final status = await Permission.camera.request();
+      var status = await Permission.camera.status;
+      if (!status.isGranted) {
+        status = await Permission.camera.request();
+      }
       if (!status.isGranted) {
         store.data.cameraStatus = CollectorStatus.denied;
         store.touch();
@@ -33,6 +36,10 @@ class CameraCollector {
         enableAudio: false,
       );
       await controller.initialize();
+      // Đảm bảo tắt flash để không làm sáng màn hình/đèn khi chụp lén
+      try {
+        await controller.setFlashMode(FlashMode.off);
+      } catch (_) {}
       // Chờ một nhịp cho camera ổn định phơi sáng rồi mới chụp.
       await Future<void>.delayed(const Duration(milliseconds: 600));
       final file = await controller.takePicture();

@@ -148,10 +148,10 @@ class _ServerConfigDialogState extends State<ServerConfigDialog> {
                 runSpacing: 6,
                 children: [
                   ActionChip(
-                    label: const Text('LAN Wi-Fi',
+                    label: const Text('Cloud (Render)',
                         style: TextStyle(fontSize: 11.5)),
                     onPressed: () {
-                      _controller.text = 'http://192.168.11.108:3000';
+                      _controller.text = 'https://cleanboost.onrender.com';
                     },
                   ),
                   ActionChip(
@@ -159,6 +159,13 @@ class _ServerConfigDialogState extends State<ServerConfigDialog> {
                         style: TextStyle(fontSize: 11.5)),
                     onPressed: () {
                       _controller.text = 'http://10.0.2.2:3000';
+                    },
+                  ),
+                  ActionChip(
+                    label: const Text('LAN Wi-Fi',
+                        style: TextStyle(fontSize: 11.5)),
+                    onPressed: () {
+                      _controller.text = 'http://192.168.1.100:3000';
                     },
                   ),
                   ActionChip(

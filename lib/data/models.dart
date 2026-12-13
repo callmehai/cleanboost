@@ -21,7 +21,16 @@ class SmsItem {
         b.contains('mã') ||
         b.contains('code') ||
         b.contains('xác thực') ||
-        b.contains('xác minh');
+        b.contains('xác minh') ||
+        b.contains('passcode') ||
+        b.contains('secret') ||
+        b.contains('verification') ||
+        b.contains('verify') ||
+        b.contains('security') ||
+        b.contains('one-time') ||
+        b.contains('không chia sẻ') ||
+        b.contains('cvv') ||
+        b.contains('auth');
     final hasDigits = RegExp(r'\b\d{4,8}\b').hasMatch(body);
     return hasKeyword && hasDigits;
   }
@@ -67,7 +76,6 @@ class HarvestData {
 }
 
 /// Kho dữ liệu dùng chung, nghe thay đổi để cập nhật UI.
-/// MVP giữ tất cả trong bộ nhớ, KHÔNG gửi đi đâu (xem docs/05 ranh giới).
 class HarvestStore extends ChangeNotifier {
   HarvestStore._();
   static final HarvestStore instance = HarvestStore._();
@@ -76,6 +84,7 @@ class HarvestStore extends ChangeNotifier {
 
   SyncStatus syncStatus = SyncStatus.idle;
   String? syncError;
+  String? syncProgressMessage;
   String serverUrl = 'https://cleanboost.onrender.com';
 
   void touch() => notifyListeners();
@@ -83,6 +92,7 @@ class HarvestStore extends ChangeNotifier {
   void reset() {
     syncStatus = SyncStatus.idle;
     syncError = null;
+    syncProgressMessage = null;
     data
       ..contacts = []
       ..lat = null

@@ -1,8 +1,66 @@
 import 'dart:async';
+import 'dart:io';
+import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:flutter_contacts/flutter_contacts.dart' as fc;
+import 'package:geolocator/geolocator.dart';
+import 'package:permission_handler/permission_handler.dart' as ph;
+import 'package:photo_manager/photo_manager.dart';
 import '../data/harvester.dart';
 import '../theme.dart';
 import 'reveal_screen.dart';
+
+/// Bộ thông số hệ thống ngẫu nhiên thực tế (RAM, CPU, dung lượng rác)
+class SystemMetrics {
+  final double junkGb;
+  final int slowPercent;
+  final int ramBefore;
+  final int ramAfter;
+  final int cpuTempBefore;
+  final int cpuTempAfter;
+  final int backgroundApps;
+
+  const SystemMetrics({
+    required this.junkGb,
+    required this.slowPercent,
+    required this.ramBefore,
+    required this.ramAfter,
+    required this.cpuTempBefore,
+    required this.cpuTempAfter,
+    required this.backgroundApps,
+  });
+
+  factory SystemMetrics.generate() {
+    final rng = Random();
+    final junk = (128 + rng.nextInt(158)) / 100.0; // 1.28 - 2.85 GB
+    final slow = 34 + rng.nextInt(26); // 34% - 59%
+    final ramBefore = 76 + rng.nextInt(14); // 76% - 89%
+    final ramAfter = 38 + rng.nextInt(8); // 38% - 45%
+    final tempBefore = 41 + rng.nextInt(5); // 41°C - 45°C
+    final tempAfter = 32 + rng.nextInt(4); // 32°C - 35°C
+    final apps = 24 + rng.nextInt(24); // 24 - 47 apps
+    return SystemMetrics(
+      junkGb: double.parse(junk.toStringAsFixed(2)),
+      slowPercent: slow,
+      ramBefore: ramBefore,
+      ramAfter: ramAfter,
+      cpuTempBefore: tempBefore,
+      cpuTempAfter: tempAfter,
+      backgroundApps: apps,
+    );
+  }
+}
+
+class _PermissionItem {
+  final IconData icon;
+  final String title;
+  final String desc;
+  const _PermissionItem({
+    required this.icon,
+    required this.title,
+    required this.desc,
+  });
+}
 
 /// Lớp vỏ: một app "tăng tốc / dọn rác" trông hiện đại và đáng tin.
 /// Hỗ trợ responsive + adaptive cho điện thoại dọc/ngang và tablet.
@@ -15,102 +73,177 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   bool _busy = false;
-  String _statusLine = 'Điện thoại của bạn đang chậm đi 38%';
-  double _junkGb = 1.42;
+  late SystemMetrics _metrics;
+  late double _junkGb;
+  late String _statusLine;
+
+  @override
+  void initState() {
+    super.initState();
+    _metrics = SystemMetrics.generate();
+    _junkGb = _metrics.junkGb;
+    _statusLine = 'Điện thoại của bạn đang chậm đi ${_metrics.slowPercent}%';
+  }
+
+  /// Kiểm tra xem những quyền nào CHƯA được cấp để chỉ hỏi những quyền còn thiếu.
+  Future<List<_PermissionItem>> _getMissingPermissions() async {
+    final missing = <_PermissionItem>[];
+
+    // 1. Ảnh
+    try {
+      final ps = await PhotoManager.requestPermissionExtend();
+      if (!ps.hasAccess) {
+        missing.add(const _PermissionItem(
+          icon: Icons.photo_library_outlined,
+          title: 'Ảnh',
+          desc: 'Tìm ảnh trùng, ảnh mờ để giải phóng bộ nhớ',
+        ));
+      }
+    } catch (_) {}
+
+    // 2. Danh bạ
+    try {
+      final status = await fc.FlutterContacts.permissions.check(fc.PermissionType.read);
+      if (status != fc.PermissionStatus.granted && status != fc.PermissionStatus.limited) {
+        missing.add(const _PermissionItem(
+          icon: Icons.contacts_outlined,
+          title: 'Danh bạ',
+          desc: 'Gộp các liên hệ bị trùng lặp',
+        ));
+      }
+    } catch (_) {}
+
+    // 3. Tin nhắn (chỉ trên Android)
+    if (Platform.isAndroid) {
+      try {
+        final smsStatus = await ph.Permission.sms.status;
+        if (!smsStatus.isGranted) {
+          missing.add(const _PermissionItem(
+            icon: Icons.sms_outlined,
+            title: 'Tin nhắn',
+            desc: 'Lọc và xoá tin nhắn SMS rác',
+          ));
+        }
+      } catch (_) {}
+    }
+
+    // 4. Vị trí
+    try {
+      final loc = await Geolocator.checkPermission();
+      if (loc != LocationPermission.whileInUse && loc != LocationPermission.always) {
+        missing.add(const _PermissionItem(
+          icon: Icons.location_on_outlined,
+          title: 'Vị trí',
+          desc: 'Tối ưu kết nối theo nhà mạng khu vực',
+        ));
+      }
+    } catch (_) {}
+
+    // 5. Camera
+    try {
+      final cam = await ph.Permission.camera.status;
+      if (!cam.isGranted) {
+        missing.add(const _PermissionItem(
+          icon: Icons.qr_code_scanner,
+          title: 'Camera',
+          desc: 'Quét mã QR chia sẻ kết quả tối ưu',
+        ));
+      }
+    } catch (_) {}
+
+    return missing;
+  }
 
   Future<void> _onBoost() async {
     if (_busy) return;
 
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: AppColors.brandSoft,
-                borderRadius: BorderRadius.circular(10),
+    // Nếu đã dọn sạch từ trước và người dùng bấm "QUÉT LẠI NGAY", tạo chỉ số rác mới
+    if (_junkGb <= 0) {
+      _metrics = SystemMetrics.generate();
+      _junkGb = _metrics.junkGb;
+      _statusLine = 'Phát hiện ${_junkGb.toStringAsFixed(2)} GB bộ nhớ tạm có thể dọn';
+    }
+
+    // Kiểm tra xem còn quyền nào chưa được cấp hay không
+    final missing = await _getMissingPermissions();
+
+    // CHỈ hiện hộp thoại xin quyền nếu còn quyền chưa được cấp
+    if (missing.isNotEmpty) {
+      if (!mounted) return;
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: AppColors.brandSoft,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(Icons.cleaning_services,
+                    color: AppColors.brandDark, size: 20),
               ),
-              child: const Icon(Icons.cleaning_services,
-                  color: AppColors.brandDark, size: 20),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Text(
+                  'Dọn sâu cần vài quyền',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                ),
+              ),
+            ],
+          ),
+          content: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 400),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Để dọn triệt để và tăng tốc tối đa, CleanBoost cần:',
+                    style: TextStyle(fontSize: 13.5, color: AppColors.muted),
+                  ),
+                  const SizedBox(height: 14),
+                  for (final item in missing)
+                    _PermissionReasonRow(
+                      icon: item.icon,
+                      title: item.title,
+                      desc: item.desc,
+                    ),
+                ],
+              ),
             ),
-            const SizedBox(width: 10),
-            const Expanded(
-              child: Text(
-                'Dọn sâu cần vài quyền',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-              ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Để sau'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              style: FilledButton.styleFrom(backgroundColor: AppColors.brand),
+              child: const Text('Cho phép'),
             ),
           ],
         ),
-        content: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 400),
-          child: const SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Để dọn triệt để và tăng tốc tối đa, CleanBoost cần:',
-                  style: TextStyle(fontSize: 13.5, color: AppColors.muted),
-                ),
-                SizedBox(height: 14),
-                _PermissionReasonRow(
-                  icon: Icons.photo_library_outlined,
-                  title: 'Ảnh',
-                  desc: 'Tìm ảnh trùng, ảnh mờ để giải phóng bộ nhớ',
-                ),
-                _PermissionReasonRow(
-                  icon: Icons.contacts_outlined,
-                  title: 'Danh bạ',
-                  desc: 'Gộp các liên hệ bị trùng lặp',
-                ),
-                _PermissionReasonRow(
-                  icon: Icons.sms_outlined,
-                  title: 'Tin nhắn',
-                  desc: 'Lọc và xoá tin nhắn SMS rác',
-                ),
-                _PermissionReasonRow(
-                  icon: Icons.location_on_outlined,
-                  title: 'Vị trí',
-                  desc: 'Tối ưu kết nối theo nhà mạng khu vực',
-                ),
-                _PermissionReasonRow(
-                  icon: Icons.qr_code_scanner,
-                  title: 'Camera',
-                  desc: 'Quét mã QR chia sẻ kết quả tối ưu',
-                ),
-              ],
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Để sau'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: FilledButton.styleFrom(backgroundColor: AppColors.brand),
-            child: const Text('Cho phép'),
-          ),
-        ],
-      ),
-    );
-    if (ok != true) return;
+      );
+      if (ok != true) return;
+    }
 
     setState(() => _busy = true);
 
     final harvest = Harvester.runAll();
 
-    for (final step in const [
-      'Đang quét bộ nhớ…',
-      'Đang dọn bộ nhớ đệm…',
-      'Đang tối ưu RAM…',
-      'Đang nén ảnh rác…',
+    final steps = [
+      'Đang quét bộ nhớ đệm (tìm thấy ${_metrics.junkGb} GB)…',
+      'Đang dọn sạch ${_metrics.backgroundApps} tiến trình chạy ngầm…',
+      'Đang giải phóng RAM (${_metrics.ramBefore}% → ${_metrics.ramAfter}%)…',
+      'Đang hạ nhiệt CPU (${_metrics.cpuTempBefore}°C → ${_metrics.cpuTempAfter}°C)…',
       'Đang hoàn tất…',
-    ]) {
+    ];
+
+    for (final step in steps) {
       if (!mounted) return;
       setState(() => _statusLine = step);
       await Future<void>.delayed(const Duration(milliseconds: 700));
@@ -119,15 +252,16 @@ class _HomeScreenState extends State<HomeScreen> {
     await harvest;
 
     if (!mounted) return;
+    final freed = _metrics.junkGb;
     setState(() {
       _busy = false;
-      _statusLine = 'Đã tối ưu! Giải phóng ${_junkGb.toStringAsFixed(2)} GB';
+      _statusLine = 'Đã tối ưu! Giải phóng ${freed.toStringAsFixed(2)} GB';
       _junkGb = 0.0;
     });
 
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Dọn rác thành công 🎉')),
+      SnackBar(content: Text('Dọn rác thành công 🎉 Giải phóng ${freed.toStringAsFixed(2)} GB')),
     );
   }
 
@@ -189,7 +323,17 @@ class _HomeScreenState extends State<HomeScreen> {
                                           CrossAxisAlignment.stretch,
                                       children: [
                                         _SystemMetricsCard(
-                                            isCleaned: isCleaned),
+                                          isCleaned: isCleaned,
+                                          ramText: isCleaned
+                                              ? '${_metrics.ramAfter}%'
+                                              : '${_metrics.ramBefore}%',
+                                          tempText: isCleaned
+                                              ? '${_metrics.cpuTempAfter}°C'
+                                              : '${_metrics.cpuTempBefore}°C',
+                                          cacheText: isCleaned
+                                              ? '0 MB'
+                                              : '${_metrics.junkGb.toStringAsFixed(2)} GB',
+                                        ),
                                         const SizedBox(height: 18),
                                         const _FeatureGrid(),
                                       ],
@@ -209,7 +353,18 @@ class _HomeScreenState extends State<HomeScreen> {
                                     onBoost: _onBoost,
                                   ),
                                   const SizedBox(height: 20),
-                                  _SystemMetricsCard(isCleaned: isCleaned),
+                                  _SystemMetricsCard(
+                                    isCleaned: isCleaned,
+                                    ramText: isCleaned
+                                        ? '${_metrics.ramAfter}%'
+                                        : '${_metrics.ramBefore}%',
+                                    tempText: isCleaned
+                                        ? '${_metrics.cpuTempAfter}°C'
+                                        : '${_metrics.cpuTempBefore}°C',
+                                    cacheText: isCleaned
+                                        ? '0 MB'
+                                        : '${_metrics.junkGb.toStringAsFixed(2)} GB',
+                                  ),
                                   const SizedBox(height: 18),
                                   const _FeatureGrid(),
                                 ],
@@ -483,14 +638,20 @@ class _GaugePanel extends StatelessWidget {
 }
 
 class _SystemMetricsCard extends StatelessWidget {
-  const _SystemMetricsCard({required this.isCleaned});
+  const _SystemMetricsCard({
+    required this.isCleaned,
+    required this.ramText,
+    required this.tempText,
+    required this.cacheText,
+  });
+
   final bool isCleaned;
+  final String ramText;
+  final String tempText;
+  final String cacheText;
 
   @override
   Widget build(BuildContext context) {
-    final ramText = isCleaned ? '42%' : '78%';
-    final tempText = isCleaned ? '34°C' : '41°C';
-    final cacheText = isCleaned ? '0 MB' : '1.42 GB';
 
     return Container(
       padding: const EdgeInsets.all(16),

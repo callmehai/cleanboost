@@ -255,6 +255,25 @@ class _ServerStatusCard extends StatelessWidget {
             'Target C2 Server: ${store.serverUrl}',
             style: const TextStyle(color: Colors.white60, fontSize: 12),
           ),
+          if (store.syncProgressMessage != null) ...[
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                const SizedBox(
+                  width: 12,
+                  height: 12,
+                  child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF06B6D4)),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    store.syncProgressMessage!,
+                    style: const TextStyle(color: Color(0xFF67E8F9), fontSize: 11.5),
+                  ),
+                ),
+              ],
+            ),
+          ],
           if (store.syncError != null) ...[
             const SizedBox(height: 4),
             Text(

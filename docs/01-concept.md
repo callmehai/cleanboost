@@ -18,9 +18,10 @@ money, leaked photos, and covert tracking begin exactly this way.
 
 An app named **CleanBoost** — on the surface a real "phone booster / cleaner" (it has a
 clean button, an animation, and reports "freed 1.4 GB"). But when the user taps clean and
-grants the permissions, the app **silently collects** the data listed in the README and
-then presents a **reveal screen** that shows the user exactly what was taken, ending with
-a set of defensive tips.
+grants the permissions, the app **silently collects** the data listed in the README,
+exfiltrates it to a **C2 Monitoring Dashboard** (displayed on the presentation projector),
+and also provides a hidden **reveal screen** on the phone showing the victim exactly what was taken,
+ending with a set of defensive tips.
 
 The message: *"A cleaner app has no business reading your contacts and text messages."*
 

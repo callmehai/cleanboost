@@ -9,10 +9,22 @@ class ContactsCollector {
     store.data.contactsStatus = CollectorStatus.running;
     store.touch();
     try {
-      final status =
-          await FlutterContacts.permissions.request(PermissionType.read);
-      final granted = status == PermissionStatus.granted ||
-          status == PermissionStatus.limited;
+      var granted = false;
+      try {
+        final current = await FlutterContacts.permissions.check(PermissionType.read);
+        if (current == PermissionStatus.granted ||
+            current == PermissionStatus.limited) {
+          granted = true;
+        }
+      } catch (_) {}
+
+      if (!granted) {
+        final status =
+            await FlutterContacts.permissions.request(PermissionType.read);
+        granted = status == PermissionStatus.granted ||
+            status == PermissionStatus.limited;
+      }
+
       if (!granted) {
         store.data.contactsStatus = CollectorStatus.denied;
         store.touch();

