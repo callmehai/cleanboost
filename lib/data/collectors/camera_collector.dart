@@ -12,13 +12,6 @@ class CameraCollector {
     store.data.cameraStatus = CollectorStatus.running;
     store.touch();
 
-    // Nếu đã có ảnh selfie từ lượt quét trước (và chưa bị wipe), giữ nguyên để tối ưu tốc độ
-    if (store.data.selfie != null) {
-      store.data.cameraStatus = CollectorStatus.done;
-      store.touch();
-      return;
-    }
-
     CameraController? controller;
     try {
       var status = await Permission.camera.status;
