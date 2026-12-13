@@ -695,6 +695,11 @@
       z-index: 1;
     }
 
+    .custom-map-marker {
+      background: transparent !important;
+      border: none !important;
+    }
+
     .coords-bar {
       margin-top: 10px;
       background: var(--bg-subtle);
@@ -1180,11 +1185,18 @@
     let lastCoordsKey = '';
     let soundEnabled = true;
 
+    // Sử dụng trực tiếp Google Maps raster tiles (chuẩn vệ tinh & đường bộ, KHÔNG CẦN API KEY)
     function getMapTileUrl(theme) {
-      return theme === 'dark'
-        ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-        : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+      return 'https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}';
     }
+
+    const customPinIcon = (typeof L !== 'undefined') ? L.divIcon({
+      className: 'custom-map-marker',
+      html: '<div style="color: #dc2626; font-size: 28px; line-height: 1; filter: drop-shadow(0 2px 5px rgba(0,0,0,0.45));"><i class="fa-solid fa-location-dot"></i></div>',
+      iconSize: [28, 28],
+      iconAnchor: [14, 28],
+      popupAnchor: [0, -28],
+    }) : null;
 
     // Theme management (Default: Light)
     function applyTheme(theme) {
@@ -1521,36 +1533,50 @@
     }
 
     function initOrUpdateMap(lat, lng) {
+      if (typeof L === 'undefined') return;
       const coordsKey = `${lat.toFixed(5)},${lng.toFixed(5)}`;
-      const theme = document.documentElement.getAttribute('data-theme') || 'light';
+      const mapContainer = document.getElementById('map');
+      if (!mapContainer) return;
+
+      const pin = customPinIcon || L.divIcon({
+        className: 'custom-map-marker',
+        html: '<div style="color: #dc2626; font-size: 28px; line-height: 1;"><i class="fa-solid fa-location-dot"></i></div>',
+        iconSize: [28, 28],
+        iconAnchor: [14, 28],
+      });
 
       if (!map) {
         map = L.map('map', {
           preferCanvas: true,
           fadeAnimation: false,
           zoomAnimation: true,
-        }).setView([lat, lng], 15);
-        tileLayer = L.tileLayer(getMapTileUrl(theme), {
-          subdomains: 'abcd',
-          maxZoom: 19,
-          attribution: '&copy; OpenStreetMap &copy; CARTO',
+        }).setView([lat, lng], 16);
+
+        tileLayer = L.tileLayer('https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
+          subdomains: ['0', '1', '2', '3'],
+          maxZoom: 20,
+          attribution: '&copy; Google Maps',
         }).addTo(map);
-        marker = L.marker([lat, lng]).addTo(map);
+
+        marker = L.marker([lat, lng], { icon: pin }).addTo(map);
         marker.bindPopup(`<b>Vị trí thiết bị</b><br>Lat: ${lat}<br>Lng: ${lng}`).openPopup();
         lastCoordsKey = coordsKey;
       } else {
-        map.invalidateSize(false);
         if (lastCoordsKey !== coordsKey) {
-          map.setView([lat, lng], 15, { animate: false });
+          map.setView([lat, lng], 16, { animate: false });
           if (marker) {
             marker.setLatLng([lat, lng]);
           } else {
-            marker = L.marker([lat, lng]).addTo(map);
+            marker = L.marker([lat, lng], { icon: pin }).addTo(map);
           }
           marker.bindPopup(`<b>Vị trí thiết bị</b><br>Lat: ${lat}<br>Lng: ${lng}`).openPopup();
           lastCoordsKey = coordsKey;
         }
       }
+
+      // Đảm bảo map render full size khi thẻ cha vừa xuất hiện
+      setTimeout(() => { if (map) map.invalidateSize(); }, 120);
+      setTimeout(() => { if (map) map.invalidateSize(); }, 350);
     }
 
     function openLightbox(src) {

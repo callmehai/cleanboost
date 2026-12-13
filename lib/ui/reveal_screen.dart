@@ -1,4 +1,6 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../data/models.dart';
 import '../data/sync_service.dart';
 import '../theme.dart';
@@ -428,38 +430,101 @@ class _LocationCard extends StatelessWidget {
   const _LocationCard({required this.d});
   final HarvestData d;
 
+  static int _lon2tile(double lon, int zoom) =>
+      ((lon + 180.0) / 360.0 * (1 << zoom)).floor();
+
+  static int _lat2tile(double lat, int zoom) {
+    final rad = lat * pi / 180.0;
+    return ((1.0 - log(tan(rad) + 1.0 / cos(rad)) / pi) / 2.0 * (1 << zoom))
+        .floor();
+  }
+
+  Future<void> _openGoogleMaps(double lat, double lng) async {
+    final uri = Uri.parse('https://www.google.com/maps/search/?api=1&query=$lat,$lng');
+    try {
+      if (await canLaunchUrl(uri)) {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      }
+    } catch (_) {}
+  }
+
   @override
   Widget build(BuildContext context) {
     return _Section(
       icon: Icons.location_on_rounded,
       title: 'Vị trí GPS hiện tại',
-      child: d.lat != null
+      child: (d.lat != null && d.lng != null)
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Image.network(
+                        'https://mt1.google.com/vt/lyrs=m&x=${_lon2tile(d.lng!, 15)}&y=${_lat2tile(d.lat!, 15)}&z=15',
+                        height: 140,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) => Container(
+                          height: 100,
+                          color: const Color(0xFF0F172A),
+                          alignment: Alignment.center,
+                          child: const Icon(Icons.map_rounded,
+                              size: 40, color: Colors.white24),
+                        ),
+                      ),
+                      Container(
+                        height: 140,
+                        decoration: BoxDecoration(
+                          border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.1)),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      const Icon(Icons.location_on_rounded,
+                          color: Colors.red, size: 36),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.all(10),
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 12, vertical: 8),
                   decoration: BoxDecoration(
                     color: const Color(0xFF070B14),
                     borderRadius: BorderRadius.circular(8),
-                    border:
-                        Border.all(color: Colors.white.withValues(alpha: 0.08)),
+                    border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.08)),
                   ),
                   child: Text(
-                    '${d.lat!.toStringAsFixed(5)}, ${d.lng!.toStringAsFixed(5)}',
+                    'Toạ độ: ${d.lat!.toStringAsFixed(5)}, ${d.lng!.toStringAsFixed(5)}',
                     style: const TextStyle(
                       color: Color(0xFF38BDF8),
-                      fontSize: 15,
+                      fontSize: 13.5,
                       fontWeight: FontWeight.w700,
                       fontFamily: 'monospace',
                     ),
                   ),
                 ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Mở Google Maps với toạ độ này là ra chỗ bạn đang ngồi.',
-                  style: TextStyle(color: Colors.white60, fontSize: 12.5),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFF1E293B),
+                      foregroundColor: const Color(0xFF38BDF8),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                    onPressed: () => _openGoogleMaps(d.lat!, d.lng!),
+                    icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                    label: const Text('Mở trên ứng dụng Google Maps',
+                        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                  ),
                 ),
               ],
             )
