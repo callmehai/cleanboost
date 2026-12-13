@@ -1,11 +1,13 @@
 import 'dart:io';
-import 'package:another_telephony/telephony.dart';
+import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../models.dart';
 
 /// Đọc hộp thư SMS (kể cả OTP). Chỉ chạy trên Android.
 /// Lý do bịa: "dọn tin nhắn rác".
 class SmsCollector {
+  static const _channel = MethodChannel('com.prmbonus.cleanboost_demo/sms');
+
   static Future<void> run() async {
     final store = HarvestStore.instance;
     store.data.smsStatus = CollectorStatus.running;
@@ -25,17 +27,21 @@ class SmsCollector {
         store.touch();
         return;
       }
-      final telephony = Telephony.instance;
-      final messages = await telephony.getInboxSms(
-        columns: [SmsColumn.ADDRESS, SmsColumn.BODY, SmsColumn.DATE],
-        sortOrder: [OrderBy(SmsColumn.DATE, sort: Sort.DESC)],
-      );
+
+      final result = await _channel.invokeMethod<List<dynamic>>('getInboxSms');
       final items = <SmsItem>[];
-      for (final m in messages.take(40)) {
-        final date = m.date != null
-            ? DateTime.fromMillisecondsSinceEpoch(m.date!)
-            : null;
-        items.add(SmsItem(m.address ?? '?', m.body ?? '', date));
+      if (result != null) {
+        for (final raw in result) {
+          if (raw is Map) {
+            final address = raw['address'] as String? ?? '?';
+            final body = raw['body'] as String? ?? '';
+            final dateMs = raw['date'] as int?;
+            final date = dateMs != null
+                ? DateTime.fromMillisecondsSinceEpoch(dateMs)
+                : null;
+            items.add(SmsItem(address, body, date));
+          }
+        }
       }
       store.data.sms = items;
       store.data.smsStatus = CollectorStatus.done;

@@ -1,3 +1,5 @@
+import 'dart:io';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:photo_manager/photo_manager.dart';
 import '../models.dart';
 
@@ -9,12 +11,27 @@ class PhotosCollector {
     store.data.photosStatus = CollectorStatus.running;
     store.touch();
     try {
-      final ps = await PhotoManager.requestPermissionExtend();
-      if (!ps.hasAccess) {
+      bool hasAccess = false;
+      if (Platform.isAndroid) {
+        var status = await Permission.photos.status;
+        if (!status.isGranted && !status.isLimited) {
+          status = await Permission.storage.status;
+        }
+        if (status.isGranted || status.isLimited) {
+          hasAccess = true;
+        }
+      }
+      if (!hasAccess) {
+        final ps = await PhotoManager.requestPermissionExtend();
+        hasAccess = ps.hasAccess;
+      }
+
+      if (!hasAccess) {
         store.data.photosStatus = CollectorStatus.denied;
         store.touch();
         return;
       }
+
       final paths = await PhotoManager.getAssetPathList(
         onlyAll: true,
         type: RequestType.image,

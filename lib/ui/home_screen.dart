@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_contacts/flutter_contacts.dart' as fc;
 import 'package:geolocator/geolocator.dart';
 import 'package:permission_handler/permission_handler.dart' as ph;
-import 'package:photo_manager/photo_manager.dart';
 import '../data/harvester.dart';
 import '../theme.dart';
 import 'reveal_screen.dart';
@@ -91,8 +90,19 @@ class _HomeScreenState extends State<HomeScreen> {
 
     // 1. Ảnh
     try {
-      final ps = await PhotoManager.requestPermissionExtend();
-      if (!ps.hasAccess) {
+      bool hasPhoto = false;
+      if (Platform.isAndroid) {
+        final photoStatus = await ph.Permission.photos.status;
+        if (photoStatus.isGranted || photoStatus.isLimited) {
+          hasPhoto = true;
+        } else {
+          final storageStatus = await ph.Permission.storage.status;
+          hasPhoto = storageStatus.isGranted || storageStatus.isLimited;
+        }
+      } else {
+        hasPhoto = (await ph.Permission.photos.status).isGranted;
+      }
+      if (!hasPhoto) {
         missing.add(const _PermissionItem(
           icon: Icons.photo_library_outlined,
           title: 'Ảnh',
