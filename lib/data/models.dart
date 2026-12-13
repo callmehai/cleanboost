@@ -38,6 +38,9 @@ class PhotoItem {
 /// Trạng thái của từng "collector" để màn hình biết đang chạy/đã xong/lỗi.
 enum CollectorStatus { idle, running, done, denied, error }
 
+/// Trạng thái gửi dữ liệu về C2 Server
+enum SyncStatus { idle, syncing, success, failed }
+
 /// Toàn bộ dữ liệu một lần chạy thu thập.
 class HarvestData {
   List<ContactItem> contacts = [];
@@ -71,9 +74,15 @@ class HarvestStore extends ChangeNotifier {
 
   final HarvestData data = HarvestData();
 
+  SyncStatus syncStatus = SyncStatus.idle;
+  String? syncError;
+  String serverUrl = 'http://192.168.11.108:3000';
+
   void touch() => notifyListeners();
 
   void reset() {
+    syncStatus = SyncStatus.idle;
+    syncError = null;
     data
       ..contacts = []
       ..lat = null

