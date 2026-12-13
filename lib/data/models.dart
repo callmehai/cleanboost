@@ -76,7 +76,7 @@ class HarvestStore extends ChangeNotifier {
 
   SyncStatus syncStatus = SyncStatus.idle;
   String? syncError;
-  String serverUrl = 'http://192.168.11.108:3000';
+  String serverUrl = 'https://cleanboost.onrender.com';
 
   void touch() => notifyListeners();
 

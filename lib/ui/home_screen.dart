@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../data/harvester.dart';
 import '../theme.dart';
 import 'reveal_screen.dart';
-import 'server_config_dialog.dart';
 
 /// Lớp vỏ: một app "tăng tốc / dọn rác" trông hiện đại và đáng tin.
 /// Hỗ trợ responsive + adaptive cho điện thoại dọc/ngang và tablet.
@@ -161,8 +160,6 @@ class _HomeScreenState extends State<HomeScreen> {
                           horizontalPad, 14, horizontalPad, 8),
                       child: _HeaderBar(
                         onLongPressTitle: _openReveal,
-                        onTapServerConfig: () =>
-                            ServerConfigDialog.show(context),
                       ),
                     ),
                     Expanded(
@@ -243,11 +240,9 @@ class _HomeScreenState extends State<HomeScreen> {
 class _HeaderBar extends StatelessWidget {
   const _HeaderBar({
     required this.onLongPressTitle,
-    required this.onTapServerConfig,
   });
 
   final VoidCallback onLongPressTitle;
-  final VoidCallback onTapServerConfig;
 
   @override
   Widget build(BuildContext context) {
@@ -301,41 +296,6 @@ class _HeaderBar extends StatelessWidget {
                 ],
               ),
             ],
-          ),
-        ),
-        const Spacer(),
-        InkWell(
-          onTap: onTapServerConfig,
-          borderRadius: BorderRadius.circular(999),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: AppColors.border),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.04),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: const Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.tune_rounded, size: 14, color: AppColors.brandDark),
-                SizedBox(width: 5),
-                Text(
-                  'PRO',
-                  style: TextStyle(
-                    color: AppColors.brandDark,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 12,
-                  ),
-                ),
-              ],
-            ),
           ),
         ),
       ],

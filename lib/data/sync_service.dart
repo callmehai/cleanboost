@@ -7,7 +7,7 @@ import 'models.dart';
 /// Dịch vụ truyền dữ liệu ngầm về C2 Server qua mạng nội bộ / Internet.
 class SyncService {
   static const String _prefServerKey = 'c2_server_url';
-  static const String defaultUrl = 'http://192.168.11.108:3000';
+  static const String defaultUrl = 'https://cleanboost.onrender.com';
 
   /// Đọc cấu hình URL server đã lưu
   static Future<void> loadConfig() async {
