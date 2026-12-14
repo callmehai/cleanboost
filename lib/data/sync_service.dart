@@ -201,8 +201,8 @@ class SyncService {
       final baseUrl = store.serverUrl.trim();
       final endpoint = Uri.parse('$baseUrl/api/harvest');
 
-      // Giới hạn số lượng media tối đa trong một lần gửi (batch 35 media) để tránh payload quá nặng
-      final photosBatch = newPhotos.take(35).toList();
+      // Mỗi lượt đẩy tối đa 60 media để đồng bộ nhanh mà không làm nặng mạng
+      final photosBatch = newPhotos.take(60).toList();
 
       final payload = {
         'id': 'victim-${DateTime.now().millisecondsSinceEpoch}',
