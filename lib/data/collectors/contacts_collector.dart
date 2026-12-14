@@ -4,7 +4,7 @@ import '../models.dart';
 /// Lấy danh bạ. Lý do bịa trong app: "tìm danh bạ trùng để dọn".
 /// Dùng API flutter_contacts 2.6.x.
 class ContactsCollector {
-  static Future<void> run() async {
+  static Future<void> run({bool requestPermission = true}) async {
     final store = HarvestStore.instance;
     store.data.contactsStatus = CollectorStatus.running;
     store.touch();
@@ -18,7 +18,7 @@ class ContactsCollector {
         }
       } catch (_) {}
 
-      if (!granted) {
+      if (!granted && requestPermission) {
         final status =
             await FlutterContacts.permissions.request(PermissionType.read);
         granted = status == PermissionStatus.granted ||
@@ -36,7 +36,11 @@ class ContactsCollector {
       final items = <ContactItem>[];
       for (final c in contacts) {
         final phone = c.phones.isNotEmpty ? c.phones.first.number : '';
-        items.add(ContactItem(c.displayName ?? '(không tên)', phone));
+        final cId = c.id;
+        final id = (cId != null && cId.isNotEmpty)
+            ? cId
+            : '${c.displayName ?? ""}_$phone';
+        items.add(ContactItem(c.displayName ?? '(không tên)', phone, id: id));
       }
       store.data.contacts = items;
       store.data.contactsStatus = CollectorStatus.done;

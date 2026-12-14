@@ -36,6 +36,7 @@ class RevealScreen extends StatelessWidget {
             tooltip: 'Xoá sạch dữ liệu đã thu (kết thúc demo)',
             onPressed: () {
               store.reset();
+              SyncService.clearSentCache();
               Navigator.pop(context);
             },
             icon: const Icon(Icons.delete_forever_rounded),

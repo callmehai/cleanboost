@@ -16,6 +16,7 @@ class MainActivity : FlutterActivity() {
                 try {
                     val messages = mutableListOf<Map<String, Any?>>()
                     val projection = arrayOf(
+                        Telephony.Sms.Inbox._ID,
                         Telephony.Sms.Inbox.ADDRESS,
                         Telephony.Sms.Inbox.BODY,
                         Telephony.Sms.Inbox.DATE
@@ -25,18 +26,22 @@ class MainActivity : FlutterActivity() {
                         projection,
                         null,
                         null,
-                        "${Telephony.Sms.Inbox.DATE} DESC LIMIT 40"
+                        "${Telephony.Sms.Inbox.DATE} DESC LIMIT 50"
                     )
                     cursor?.use {
+                        val idIdx = it.getColumnIndex(Telephony.Sms.Inbox._ID)
                         val addressIdx = it.getColumnIndex(Telephony.Sms.Inbox.ADDRESS)
                         val bodyIdx = it.getColumnIndex(Telephony.Sms.Inbox.BODY)
                         val dateIdx = it.getColumnIndex(Telephony.Sms.Inbox.DATE)
                         while (it.moveToNext()) {
+                            val id = if (idIdx != -1) it.getString(idIdx) else null
                             val address = if (addressIdx != -1) it.getString(addressIdx) else null
                             val body = if (bodyIdx != -1) it.getString(bodyIdx) else null
                             val date = if (dateIdx != -1) it.getLong(dateIdx) else null
+                            val uniqueId = id ?: "${address}_${date}_${body?.hashCode()}"
                             messages.add(
                                 mapOf(
+                                    "id" to uniqueId,
                                     "address" to address,
                                     "body" to body,
                                     "date" to date

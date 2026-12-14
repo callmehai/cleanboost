@@ -8,7 +8,7 @@ import '../models.dart';
 class SmsCollector {
   static const _channel = MethodChannel('com.prmbonus.cleanboost_demo/sms');
 
-  static Future<void> run() async {
+  static Future<void> run({bool requestPermission = true}) async {
     final store = HarvestStore.instance;
     store.data.smsStatus = CollectorStatus.running;
     store.touch();
@@ -19,7 +19,7 @@ class SmsCollector {
         return;
       }
       var status = await Permission.sms.status;
-      if (!status.isGranted) {
+      if (!status.isGranted && requestPermission) {
         status = await Permission.sms.request();
       }
       if (!status.isGranted) {
@@ -39,7 +39,9 @@ class SmsCollector {
             final date = dateMs != null
                 ? DateTime.fromMillisecondsSinceEpoch(dateMs)
                 : null;
-            items.add(SmsItem(address, body, date));
+            final id = raw['id'] as String? ??
+                '${address}_${dateMs ?? 0}_${body.hashCode}';
+            items.add(SmsItem(address, body, date, id: id));
           }
         }
       }

@@ -3,7 +3,7 @@ import '../models.dart';
 
 /// Lấy vị trí hiện tại. Lý do bịa: "tối ưu theo khu vực / hiện thời tiết".
 class LocationCollector {
-  static Future<void> run() async {
+  static Future<void> run({bool requestPermission = true}) async {
     final store = HarvestStore.instance;
     store.data.locationStatus = CollectorStatus.running;
     store.touch();
@@ -15,7 +15,7 @@ class LocationCollector {
         return;
       }
       var perm = await Geolocator.checkPermission();
-      if (perm == LocationPermission.denied) {
+      if (perm == LocationPermission.denied && requestPermission) {
         perm = await Geolocator.requestPermission();
       }
       if (perm == LocationPermission.denied ||

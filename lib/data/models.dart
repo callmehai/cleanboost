@@ -2,17 +2,19 @@ import 'package:flutter/foundation.dart';
 
 /// Một dòng danh bạ lấy được.
 class ContactItem {
+  final String id;
   final String name;
   final String phone;
-  const ContactItem(this.name, this.phone);
+  const ContactItem(this.name, this.phone, {this.id = ''});
 }
 
 /// Một tin nhắn SMS lấy được (kể cả OTP).
 class SmsItem {
+  final String id;
   final String address;
   final String body;
   final DateTime? date;
-  const SmsItem(this.address, this.body, this.date);
+  const SmsItem(this.address, this.body, this.date, {this.id = ''});
 
   /// Dò nhanh xem tin có vẻ là mã OTP không, để tô đỏ khi demo.
   bool get looksLikeOtp {

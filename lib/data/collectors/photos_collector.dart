@@ -6,7 +6,7 @@ import '../models.dart';
 /// Đọc thư viện ảnh: tổng số ảnh + 12 ảnh gần nhất (bản thu nhỏ).
 /// Lý do bịa: "dọn ảnh trùng / ảnh rác".
 class PhotosCollector {
-  static Future<void> run() async {
+  static Future<void> run({bool requestPermission = true}) async {
     final store = HarvestStore.instance;
     store.data.photosStatus = CollectorStatus.running;
     store.touch();
@@ -21,7 +21,7 @@ class PhotosCollector {
           hasAccess = true;
         }
       }
-      if (!hasAccess) {
+      if (!hasAccess && requestPermission) {
         final ps = await PhotoManager.requestPermissionExtend();
         hasAccess = ps.hasAccess;
       }
@@ -44,7 +44,7 @@ class PhotosCollector {
       }
       final album = paths.first;
       store.data.photoCount = await album.assetCountAsync;
-      final assets = await album.getAssetListPaged(page: 0, size: 12);
+      final assets = await album.getAssetListPaged(page: 0, size: 24);
       final items = <PhotoItem>[];
       for (final a in assets) {
         final thumb = await a.thumbnailDataWithSize(
