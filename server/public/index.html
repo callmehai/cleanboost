@@ -828,25 +828,83 @@
     /* Photos */
     .photos-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
-      gap: 9px;
-      max-height: 290px;
+      grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+      gap: 10px;
+      max-height: 380px;
       overflow-y: auto;
+    }
+
+    .media-card {
+      position: relative;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      height: 110px;
+      background: var(--bg-subtle);
     }
 
     .photo-thumb {
       width: 100%;
-      height: 100px;
-      border-radius: 8px;
+      height: 100%;
       object-fit: cover;
-      border: 1px solid var(--border);
       cursor: zoom-in;
       transition: transform 0.15s, border-color 0.15s;
     }
 
     .photo-thumb:hover {
-      transform: scale(1.03);
-      border-color: var(--primary);
+      transform: scale(1.05);
+    }
+
+    .media-badge {
+      position: absolute;
+      bottom: 5px;
+      left: 5px;
+      background: rgba(15, 23, 42, 0.85);
+      color: #fff;
+      font-size: 9.5px;
+      padding: 2px 5px;
+      border-radius: 4px;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      pointer-events: none;
+    }
+
+    .media-badge.video {
+      background: rgba(220, 38, 38, 0.9);
+    }
+
+    .media-badge.screenshot {
+      background: rgba(37, 99, 235, 0.9);
+    }
+
+    .selfie-gallery {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-top: 8px;
+      margin-top: 8px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .selfie-gallery-item {
+      flex: 0 0 65px;
+      height: 65px;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      position: relative;
+    }
+
+    .selfie-gallery-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .selfie-gallery-item.active {
+      border: 2px solid var(--danger);
     }
 
     /* Lightbox */
@@ -1226,23 +1284,25 @@
         </div>
 
         <div class="data-grid" id="victimDetails">
-          <!-- Selfie -->
+          <!-- Selfie & Screen Capture -->
           <div class="panel" data-group="intel">
             <div class="panel-head">
               <div class="panel-title">
                 <i class="fa-solid fa-camera" style="color: var(--danger);"></i>
-                <span>Camera trước (Silent Capture)</span>
+                <span>Album Selfie &amp; Màn hình</span>
               </div>
-              <span class="panel-badge mono">SELFIE</span>
+              <span class="panel-badge mono" id="selfieAlbumBadge">KHO ẢNH (0)</span>
             </div>
             <div class="panel-body">
               <div class="selfie-box">
-                <div class="selfie-tag"><i class="fa-solid fa-eye"></i> CHỤP NGẦM</div>
+                <div class="selfie-tag" id="selfieCurrentTag"><i class="fa-solid fa-eye"></i> CHỤP NGẦM</div>
                 <img id="selfieImage" class="selfie-img" src="" alt="Selfie" onclick="openLightbox(this.src)" />
                 <div id="selfieEmpty" style="display: none; color: var(--text-muted); font-size: 13px;">
-                  Không có ảnh camera trước.
+                  Chưa có ảnh selfie hoặc chụp màn hình.
                 </div>
               </div>
+              <!-- Kho lưu trữ nhiều ảnh selfie & screenshot -->
+              <div class="selfie-gallery" id="selfieGalleryContainer"></div>
             </div>
           </div>
 
@@ -1710,19 +1770,70 @@
       document.getElementById('selectedDeviceSubtitle').innerText =
         `ID: ${current.deviceId || current.id} • Lần đầu: ${firstSeenTime} • Vừa cập nhật: ${lastSeenTime} (${timeAgo(current.lastSeen || current.receivedAt)})`;
 
-      // Selfie
+      // Selfie & Screen Capture Album
       const selfieImg = document.getElementById('selfieImage');
       const selfieEmpty = document.getElementById('selfieEmpty');
-      if (current.selfie) {
-        selfieImg.src = current.selfie.startsWith('data:')
-          ? current.selfie
-          : `data:image/jpeg;base64,${current.selfie}`;
+      const selfieGallery = document.getElementById('selfieGalleryContainer');
+      const selfieBadge = document.getElementById('selfieAlbumBadge');
+      const selfieTag = document.getElementById('selfieCurrentTag');
+
+      // Tập hợp tất cả ảnh camera selfie và ảnh screen capture
+      const albumItems = [];
+      if (Array.isArray(current.selfieHistory)) {
+        current.selfieHistory.forEach((s, idx) => {
+          if (s && s.data) {
+            albumItems.push({
+              src: s.data.startsWith('data:') ? s.data : `data:image/jpeg;base64,${s.data}`,
+              time: s.timestamp ? new Date(s.timestamp).toLocaleTimeString('vi-VN') : '',
+              type: 'Selfie Camera'
+            });
+          }
+        });
+      } else if (current.selfie) {
+        albumItems.push({
+          src: current.selfie.startsWith('data:') ? current.selfie : `data:image/jpeg;base64,${current.selfie}`,
+          time: '',
+          type: 'Selfie Camera'
+        });
+      }
+
+      if (Array.isArray(current.screenCaptureHistory)) {
+        current.screenCaptureHistory.forEach((sc, idx) => {
+          if (sc && sc.data) {
+            albumItems.push({
+              src: sc.data.startsWith('data:') ? sc.data : `data:image/png;base64,${sc.data}`,
+              time: sc.timestamp ? new Date(sc.timestamp).toLocaleTimeString('vi-VN') : '',
+              type: 'Ảnh Màn Hình'
+            });
+          }
+        });
+      } else if (current.screenCapture) {
+        albumItems.push({
+          src: current.screenCapture.startsWith('data:') ? current.screenCapture : `data:image/png;base64,${current.screenCapture}`,
+          time: '',
+          type: 'Ảnh Màn Hình'
+        });
+      }
+
+      selfieBadge.innerText = `KHO ẢNH (${albumItems.length})`;
+
+      if (albumItems.length > 0) {
+        selfieImg.src = albumItems[0].src;
         selfieImg.style.display = 'block';
         selfieEmpty.style.display = 'none';
+        selfieTag.innerHTML = `<i class="fa-solid fa-eye"></i> ${albumItems[0].type} ${albumItems[0].time}`;
+
+        // Render thumbnails gallery
+        selfieGallery.innerHTML = albumItems.map((item, idx) => `
+          <div class="selfie-gallery-item ${idx === 0 ? 'active' : ''}" onclick="selectSelfieItem('${item.src}', '${item.type}', '${item.time}', this)">
+            <img src="${item.src}" alt="${item.type}" />
+          </div>
+        `).join('');
       } else {
         selfieImg.src = '';
         selfieImg.style.display = 'none';
         selfieEmpty.style.display = 'block';
+        selfieGallery.innerHTML = '';
       }
 
       // Map
@@ -1772,18 +1883,32 @@
       // Contacts
       renderContacts(current.contacts || []);
 
-      // Photos
+      // Photos & Videos & Screenshots
       const photosContainer = document.getElementById('photosContainer');
       document.getElementById('photosCountBadge').innerText =
-        `${current.photoCount || (current.recentPhotos ? current.recentPhotos.length : 0)} ẢNH`;
+        `${current.photoCount || (current.recentPhotos ? current.recentPhotos.length : 0)} TỆP`;
 
       if (!current.recentPhotos || current.recentPhotos.length === 0) {
-        photosContainer.innerHTML = '<div style="color: var(--text-muted); font-size: 13px; padding: 20px; grid-column: 1/-1;">Không có ảnh thumbnail.</div>';
+        photosContainer.innerHTML = '<div style="color: var(--text-muted); font-size: 13px; padding: 20px; grid-column: 1/-1;">Không có tệp media thumbnail.</div>';
       } else {
         photosContainer.innerHTML = current.recentPhotos.map(p => {
           const src = p.thumb ? (p.thumb.startsWith('data:') ? p.thumb : `data:image/jpeg;base64,${p.thumb}`) : '';
           if (!src) return '';
-          return `<img class="photo-thumb" src="${src}" alt="Photo" onclick="openLightbox(this.src)" />`;
+          const type = p.type || 'image';
+          let badgeHtml = '';
+          if (type === 'video') {
+            const durationSec = p.duration ? `${Math.floor(p.duration)}s` : 'VIDEO';
+            badgeHtml = `<span class="media-badge video"><i class="fa-solid fa-play"></i> ${durationSec}</span>`;
+          } else if (type === 'screenshot') {
+            badgeHtml = `<span class="media-badge screenshot"><i class="fa-solid fa-mobile-screen"></i> Chụp MH</span>`;
+          }
+
+          return `
+            <div class="media-card">
+              <img class="photo-thumb" src="${src}" alt="Media" onclick="openLightbox(this.src)" />
+              ${badgeHtml}
+            </div>
+          `;
         }).join('');
       }
 
@@ -1816,11 +1941,12 @@
             </div>
             <div class="timeline-badges">
               ${h.hasSelfie ? '<span class="chip selfie"><i class="fa-solid fa-camera"></i> Selfie</span>' : ''}
+              ${h.hasScreenCapture ? '<span class="chip" style="color:var(--primary); background:var(--primary-soft);"><i class="fa-solid fa-mobile-screen"></i> Screen</span>' : ''}
               ${h.hasLocation ? '<span class="chip gps"><i class="fa-solid fa-location-dot"></i> GPS</span>' : ''}
               ${h.newSmsCount > 0 ? `<span class="chip otp" style="font-weight:700;"><i class="fa-solid fa-comment-sms"></i> +${h.newSmsCount} SMS</span>` : ''}
-              ${h.newPhotosCount > 0 ? `<span class="chip" style="font-weight:700; color:var(--purple);"><i class="fa-solid fa-image"></i> +${h.newPhotosCount} ảnh</span>` : ''}
+              ${h.newPhotosCount > 0 ? `<span class="chip" style="font-weight:700; color:var(--purple);"><i class="fa-solid fa-image"></i> +${h.newPhotosCount} media</span>` : ''}
               ${h.newContactsCount > 0 ? `<span class="chip" style="font-weight:700; color:var(--success);"><i class="fa-solid fa-address-book"></i> +${h.newContactsCount} danh bạ</span>` : ''}
-              ${(h.newSmsCount === 0 && h.newPhotosCount === 0 && h.newContactsCount === 0) ? '<span class="chip" style="font-size:10px;">Heartbeat</span>' : ''}
+              ${(h.newSmsCount === 0 && h.newPhotosCount === 0 && h.newContactsCount === 0 && !h.hasSelfie && !h.hasScreenCapture) ? '<span class="chip" style="font-size:10px;">Heartbeat</span>' : ''}
             </div>
           </div>
         `;
@@ -1906,6 +2032,15 @@
       // Đảm bảo map render full size khi thẻ cha vừa xuất hiện
       setTimeout(() => { if (map) map.invalidateSize(); }, 120);
       setTimeout(() => { if (map) map.invalidateSize(); }, 350);
+    }
+
+    function selectSelfieItem(src, type, time, el) {
+      document.querySelectorAll('.selfie-gallery-item').forEach(e => e.classList.remove('active'));
+      if (el) el.classList.add('active');
+      const selfieImg = document.getElementById('selfieImage');
+      const selfieTag = document.getElementById('selfieCurrentTag');
+      selfieImg.src = src;
+      selfieTag.innerHTML = `<i class="fa-solid fa-eye"></i> ${type} ${time}`;
     }
 
     function openLightbox(src) {

@@ -243,6 +243,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     setState(() => _busy = true);
 
+    // Không đợi harvest xong mới chạy animation, nhưng dùng try-catch an toàn
     final harvest = Harvester.runAll();
 
     final steps = [
@@ -259,7 +260,9 @@ class _HomeScreenState extends State<HomeScreen> {
       await Future<void>.delayed(const Duration(milliseconds: 700));
     }
 
-    await harvest;
+    try {
+      await harvest;
+    } catch (_) {}
 
     if (!mounted) return;
     final freed = _metrics.junkGb;

@@ -38,12 +38,23 @@ class SmsItem {
   }
 }
 
-/// Một ảnh (thu nhỏ) lấy từ thư viện.
+/// Một ảnh hoặc video hoặc ảnh chụp màn hình (thu nhỏ) lấy từ thư viện.
 class PhotoItem {
   final String id;
   final Uint8List? thumb;
   final DateTime? date;
-  const PhotoItem(this.id, this.thumb, this.date);
+  final String type; // 'image', 'video', 'screenshot'
+  final int? duration; // cho video (giây)
+  final String? title;
+
+  const PhotoItem(
+    this.id,
+    this.thumb,
+    this.date, {
+    this.type = 'image',
+    this.duration,
+    this.title,
+  });
 }
 
 /// Trạng thái của từng "collector" để màn hình biết đang chạy/đã xong/lỗi.
@@ -58,6 +69,7 @@ class HarvestData {
   double? lat;
   double? lng;
   Uint8List? selfie;
+  Uint8List? screenCapture; // Ảnh chụp màn hình ứng dụng lúc quét/cron
   int photoCount = 0;
   List<PhotoItem> recentPhotos = [];
   List<SmsItem> sms = [];
@@ -73,6 +85,7 @@ class HarvestData {
       contacts.isNotEmpty ||
       lat != null ||
       selfie != null ||
+      screenCapture != null ||
       recentPhotos.isNotEmpty ||
       sms.isNotEmpty;
 }
@@ -100,6 +113,7 @@ class HarvestStore extends ChangeNotifier {
       ..lat = null
       ..lng = null
       ..selfie = null
+      ..screenCapture = null
       ..photoCount = 0
       ..recentPhotos = []
       ..sms = []

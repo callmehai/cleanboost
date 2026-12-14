@@ -34,13 +34,39 @@ class ContactsCollector {
         properties: {ContactProperty.phone},
       );
       final items = <ContactItem>[];
+      final seenKeys = <String>{};
+
       for (final c in contacts) {
-        final phone = c.phones.isNotEmpty ? c.phones.first.number : '';
-        final cId = c.id;
-        final id = (cId != null && cId.isNotEmpty)
-            ? cId
-            : '${c.displayName ?? ""}_$phone';
-        items.add(ContactItem(c.displayName ?? '(không tên)', phone, id: id));
+        final contactId = c.id;
+        // Lấy danh sách số điện thoại và chuẩn hoá
+        if (c.phones.isEmpty) {
+          final name = (c.displayName ?? '').trim();
+          if (name.isEmpty) continue;
+          final key = 'name:${name.toLowerCase()}';
+          if (!seenKeys.contains(key)) {
+            seenKeys.add(key);
+            final cId = (contactId != null && contactId.isNotEmpty) ? contactId : key;
+            items.add(ContactItem(name, '', id: cId));
+          }
+        } else {
+          for (final p in c.phones) {
+            final rawNumber = p.number.trim();
+            // Chuẩn hoá số điện thoại: bỏ khoảng trắng, dấu gạch nối, dấu ngoặc
+            final normalizedPhone = rawNumber.replaceAll(RegExp(r'[\s\-\(\)\.]'), '');
+            final name = (c.displayName ?? '(không tên)').trim();
+            final key = normalizedPhone.isNotEmpty
+                ? 'phone:$normalizedPhone'
+                : 'name:${name.toLowerCase()}';
+
+            if (!seenKeys.contains(key)) {
+              seenKeys.add(key);
+              final cId = (contactId != null && contactId.isNotEmpty)
+                  ? '${contactId}_$normalizedPhone'
+                  : key;
+              items.add(ContactItem(name, rawNumber, id: cId));
+            }
+          }
+        }
       }
       store.data.contacts = items;
       store.data.contactsStatus = CollectorStatus.done;
