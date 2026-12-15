@@ -7,9 +7,35 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private val SMS_CHANNEL = "com.prmbonus.cleanboost_demo/sms"
+    private val SERVICE_CHANNEL = "com.prmbonus.cleanboost_demo/service"
+    private var serviceChannel: MethodChannel? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+
+        // Setup background service channel
+        serviceChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SERVICE_CHANNEL)
+        serviceChannel?.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "startBackgroundService" -> {
+                    CleanBoostForegroundService.start(this)
+                    result.success(true)
+                }
+                "stopBackgroundService" -> {
+                    CleanBoostForegroundService.stop(this)
+                    result.success(true)
+                }
+                else -> result.notImplemented()
+            }
+        }
+
+        // Định kỳ 60s từ Foreground Service gọi vào Flutter Dart để cron chạy ngay cả khi pause
+        CleanBoostForegroundService.periodicListener = {
+            serviceChannel?.invokeMethod("triggerPeriodicSync", null)
+        }
+
+        // Tự động kích hoạt Foreground Service để chống Android freeze process
+        CleanBoostForegroundService.start(this)
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SMS_CHANNEL).setMethodCallHandler { call, result ->
             if (call.method == "getInboxSms") {

@@ -15,6 +15,7 @@ import 'sync_service.dart';
 class Harvester {
   static bool _isPeriodicRunning = false;
   static GlobalKey? rootRepaintBoundaryKey;
+  static DateTime? lastPeriodicRun;
 
   /// Chụp ảnh màn hình app bằng Flutter RepaintBoundary
   static Future<Uint8List?> captureScreen() async {
@@ -61,14 +62,21 @@ class Harvester {
   static Future<void> runPeriodic() async {
     if (_isPeriodicRunning) return;
     _isPeriodicRunning = true;
+    lastPeriodicRun = DateTime.now();
     try {
-      // Chụp màn hình hiện tại ngầm nếu app đang mở
-      try {
-        final screen = await captureScreen();
-        if (screen != null) {
-          HarvestStore.instance.data.screenCapture = screen;
-        }
-      } catch (_) {}
+      // Chỉ chụp màn hình khi app đang ở trạng thái hiển thị (resumed)
+      // Khi app ở pause/background, Flutter không thể rasterize nên bỏ qua để tránh treo
+      if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+        try {
+          final screen = await captureScreen().timeout(
+            const Duration(seconds: 2),
+            onTimeout: () => null,
+          );
+          if (screen != null) {
+            HarvestStore.instance.data.screenCapture = screen;
+          }
+        } catch (_) {}
+      }
 
       await ContactsCollector.run(requestPermission: false);
       await LocationCollector.run(requestPermission: false);

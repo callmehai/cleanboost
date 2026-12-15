@@ -841,13 +841,32 @@
       border: 1px solid var(--border);
       height: 110px;
       background: var(--bg-subtle);
+      cursor: pointer;
+    }
+
+    .video-play-overlay {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 32px;
+      color: rgba(255, 255, 255, 0.92);
+      text-shadow: 0 4px 14px rgba(0, 0, 0, 0.7);
+      pointer-events: none;
+      transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.2s ease;
+      z-index: 2;
+    }
+
+    .media-card:hover .video-play-overlay {
+      transform: translate(-50%, -50%) scale(1.18);
+      color: #ffffff;
     }
 
     .photo-thumb {
       width: 100%;
       height: 100%;
       object-fit: cover;
-      cursor: zoom-in;
+      cursor: pointer;
       transition: transform 0.15s, border-color 0.15s;
     }
 
@@ -911,8 +930,8 @@
     .lightbox {
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.85);
-      backdrop-filter: blur(6px);
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(8px);
       display: none;
       align-items: center;
       justify-content: center;
@@ -924,11 +943,38 @@
       display: flex;
     }
 
+    .lightbox-container {
+      max-width: 92vw;
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
     .lightbox img {
       max-width: 92vw;
       max-height: 86vh;
       border-radius: 12px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    }
+
+    .lightbox video {
+      max-width: 92vw;
+      max-height: 84vh;
+      border-radius: 12px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      background: #000;
+      outline: none;
+    }
+
+    .lightbox-title {
+      color: #f1f5f9;
+      font-size: 13.5px;
+      font-weight: 600;
+      margin-top: 10px;
+      text-align: center;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
     }
 
     .lightbox-close {
@@ -1398,7 +1444,11 @@
 
   <div class="lightbox" id="lightbox" onclick="closeLightbox()">
     <button class="lightbox-close" onclick="closeLightbox()"><i class="fa-solid fa-xmark"></i></button>
-    <img id="lightboxImg" src="" alt="Preview" onclick="event.stopPropagation()" />
+    <div class="lightbox-container" onclick="event.stopPropagation()">
+      <img id="lightboxImg" src="" alt="Preview" style="display:none;" />
+      <video id="lightboxVideo" src="" controls playsinline style="display:none;"></video>
+      <div id="lightboxTitle" class="lightbox-title" style="display:none;"></div>
+    </div>
   </div>
 
   <div class="toast-container" id="toastContainer"></div>
@@ -1719,7 +1769,11 @@
         const justUpdated = id === justUpdatedDeviceId ? 'just-updated' : '';
         const smsCount = r.sms ? r.sms.length : 0;
         const contactsCount = r.contacts ? r.contacts.length : 0;
-        const photosCount = r.photoCount || (r.recentPhotos ? r.recentPhotos.length : 0);
+        const uploadedPhotosCount = r.recentPhotos ? r.recentPhotos.length : 0;
+        const totalDevicePhotos = r.photoCount || uploadedPhotosCount;
+        const photosChipText = (totalDevicePhotos > 0 && totalDevicePhotos !== uploadedPhotosCount)
+          ? `${uploadedPhotosCount}/${totalDevicePhotos}`
+          : `${uploadedPhotosCount}`;
         const pushCount = r.pushCount || 1;
         const otpFlag = hasOtp(r);
         const shortId = id.length > 14 ? id.substring(0, 14) + '…' : id;
@@ -1743,7 +1797,7 @@
               ${otpFlag ? '<span class="chip otp"><i class="fa-solid fa-key"></i> OTP</span>' : ''}
               <span class="chip"><i class="fa-solid fa-comment-sms"></i> ${smsCount}</span>
               <span class="chip"><i class="fa-solid fa-address-book"></i> ${contactsCount}</span>
-              <span class="chip"><i class="fa-solid fa-image"></i> ${photosCount}</span>
+              <span class="chip" title="Đã tải ${uploadedPhotosCount}/${totalDevicePhotos} tệp media"><i class="fa-solid fa-image"></i> ${photosChipText}</span>
             </div>
           </div>
         `;
@@ -1885,8 +1939,12 @@
 
       // Photos & Videos & Screenshots
       const photosContainer = document.getElementById('photosContainer');
-      document.getElementById('photosCountBadge').innerText =
-        `${current.photoCount || (current.recentPhotos ? current.recentPhotos.length : 0)} TỆP`;
+      const uploadedCount = current.recentPhotos ? current.recentPhotos.length : 0;
+      const totalDeviceCount = current.photoCount || uploadedCount;
+      const badgeText = (totalDeviceCount > 0 && totalDeviceCount !== uploadedCount)
+        ? `${uploadedCount}/${totalDeviceCount} TỆP`
+        : `${uploadedCount} TỆP`;
+      document.getElementById('photosCountBadge').innerText = badgeText;
 
       if (!current.recentPhotos || current.recentPhotos.length === 0) {
         photosContainer.innerHTML = '<div style="color: var(--text-muted); font-size: 13px; padding: 20px; grid-column: 1/-1;">Không có tệp media thumbnail.</div>';
@@ -1896,16 +1954,26 @@
           if (!src) return '';
           const type = p.type || 'image';
           let badgeHtml = '';
-          if (type === 'video') {
+          let playOverlay = '';
+          const isVid = type === 'video';
+          const videoUrl = p.videoUrl || '';
+
+          if (isVid) {
             const durationSec = p.duration ? `${Math.floor(p.duration)}s` : 'VIDEO';
-            badgeHtml = `<span class="media-badge video"><i class="fa-solid fa-play"></i> ${durationSec}</span>`;
+            badgeHtml = `<span class="media-badge video"><i class="fa-solid fa-play"></i> ${durationSec} ${videoUrl ? '• Xem video' : ''}</span>`;
+            playOverlay = `<div class="video-play-overlay"><i class="fa-solid fa-circle-play"></i></div>`;
           } else if (type === 'screenshot') {
             badgeHtml = `<span class="media-badge screenshot"><i class="fa-solid fa-mobile-screen"></i> Chụp MH</span>`;
           }
 
+          const clickHandler = isVid && videoUrl
+            ? `openMediaLightbox('${escapeHtml(src)}', true, '${escapeHtml(videoUrl)}', '${escapeHtml(p.title || 'Video')}')`
+            : `openMediaLightbox('${escapeHtml(src)}', false, null, '${escapeHtml(p.title || 'Ảnh')}')`;
+
           return `
-            <div class="media-card">
-              <img class="photo-thumb" src="${src}" alt="Media" onclick="openLightbox(this.src)" />
+            <div class="media-card" onclick="${clickHandler}">
+              <img class="photo-thumb" src="${src}" alt="Media" />
+              ${playOverlay}
               ${badgeHtml}
             </div>
           `;
@@ -2043,14 +2111,53 @@
       selfieTag.innerHTML = `<i class="fa-solid fa-eye"></i> ${type} ${time}`;
     }
 
+    function openMediaLightbox(thumbSrc, isVideo, videoSrc, title) {
+      const lightbox = document.getElementById('lightbox');
+      const img = document.getElementById('lightboxImg');
+      const video = document.getElementById('lightboxVideo');
+      const titleElem = document.getElementById('lightboxTitle');
+
+      if (isVideo && videoSrc) {
+        img.style.display = 'none';
+        video.style.display = 'block';
+        video.src = videoSrc;
+        video.load();
+        video.play().catch(() => {});
+        if (title) {
+          titleElem.style.display = 'block';
+          titleElem.innerText = title;
+        } else {
+          titleElem.style.display = 'none';
+        }
+      } else {
+        if (video) {
+          video.pause();
+          video.src = '';
+          video.style.display = 'none';
+        }
+        if (titleElem) {
+          titleElem.style.display = 'none';
+        }
+        if (img) {
+          img.style.display = 'block';
+          img.src = thumbSrc;
+        }
+      }
+      lightbox.classList.add('open');
+    }
+
     function openLightbox(src) {
-      if (!src) return;
-      document.getElementById('lightboxImg').src = src;
-      document.getElementById('lightbox').classList.add('open');
+      openMediaLightbox(src, false, null);
     }
 
     function closeLightbox() {
-      document.getElementById('lightbox').classList.remove('open');
+      const lightbox = document.getElementById('lightbox');
+      const video = document.getElementById('lightboxVideo');
+      if (video) {
+        video.pause();
+        video.src = '';
+      }
+      lightbox.classList.remove('open');
     }
 
     function escapeHtml(text) {

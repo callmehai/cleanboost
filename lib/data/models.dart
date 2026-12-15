@@ -42,15 +42,17 @@ class SmsItem {
 class PhotoItem {
   final String id;
   final Uint8List? thumb;
+  String? videoData; // Base64 chuỗi video MP4 để web có thể phát trực tiếp
   final DateTime? date;
   final String type; // 'image', 'video', 'screenshot'
   final int? duration; // cho video (giây)
   final String? title;
 
-  const PhotoItem(
+  PhotoItem(
     this.id,
     this.thumb,
     this.date, {
+    this.videoData,
     this.type = 'image',
     this.duration,
     this.title,

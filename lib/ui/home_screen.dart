@@ -490,162 +490,203 @@ class _GaugePanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final gaugeSize = compact ? 185.0 : 225.0;
-    final ringColor = isCleaned ? AppColors.brand : AppColors.warning;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final availableW = constraints.maxWidth;
+        final gaugeSize = (availableW * 0.58).clamp(165.0, compact ? 190.0 : 225.0);
+        final ringColor = isCleaned ? AppColors.brand : AppColors.warning;
 
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: 20,
-        vertical: compact ? 20 : 28,
-      ),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.border),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.ink.withValues(alpha: 0.05),
-            blurRadius: 24,
-            offset: const Offset(0, 10),
+        return Container(
+          padding: EdgeInsets.symmetric(
+            horizontal: 18,
+            vertical: compact ? 18 : 26,
           ),
-        ],
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (busy)
-            SizedBox(
-              width: gaugeSize,
-              height: gaugeSize,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  SizedBox(
-                    width: gaugeSize,
-                    height: gaugeSize,
-                    child: const CircularProgressIndicator(
-                      strokeWidth: 11,
-                      color: AppColors.brand,
-                      backgroundColor: AppColors.brandSoft,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: AppColors.border),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.ink.withValues(alpha: 0.05),
+                blurRadius: 24,
+                offset: const Offset(0, 10),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (busy)
+                SizedBox(
+                  width: gaugeSize,
+                  height: gaugeSize,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      SizedBox(
+                        width: gaugeSize,
+                        height: gaugeSize,
+                        child: const CircularProgressIndicator(
+                          strokeWidth: 10,
+                          color: AppColors.brand,
+                          backgroundColor: AppColors.brandSoft,
+                        ),
+                      ),
+                      Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.cleaning_services_rounded,
+                              size: 34, color: AppColors.brand),
+                          const SizedBox(height: 8),
+                          Text(
+                            'ĐANG XỬ LÝ',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.brandDark,
+                              letterSpacing: 1,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                )
+              else
+                Container(
+                  width: gaugeSize,
+                  height: gaugeSize,
+                  padding: EdgeInsets.all(gaugeSize * 0.065),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: ringColor.withValues(alpha: 0.08),
+                  ),
+                  child: Container(
+                    alignment: Alignment.center,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white,
+                      border: Border.all(color: ringColor, width: (gaugeSize * 0.045).clamp(8.0, 10.0)),
+                      boxShadow: [
+                        BoxShadow(
+                          color: ringColor.withValues(alpha: 0.18),
+                          blurRadius: 18,
+                          spreadRadius: 2,
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              junkGb > 0 ? '${junkGb.toStringAsFixed(2)} GB' : 'SẠCH',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: compact ? 26 : 32,
+                                fontWeight: FontWeight.w800,
+                                color: isCleaned ? AppColors.brandDark : AppColors.ink,
+                                letterSpacing: -0.8,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              junkGb > 0 ? 'rác có thể dọn' : 'Hệ thống tối ưu 100%',
+                              textAlign: TextAlign.center,
+                              maxLines: 1,
+                              style: TextStyle(
+                                color: isCleaned ? AppColors.brandDark : AppColors.muted,
+                                fontSize: compact ? 12 : 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  Column(
+                ),
+              const SizedBox(height: 18),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    status,
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    style: const TextStyle(
+                      color: AppColors.muted,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+              SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: FilledButton(
+                  onPressed: busy ? null : onBoost,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: isCleaned ? AppColors.brandDark : AppColors.brand,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    elevation: 0,
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.cleaning_services_rounded,
-                          size: 36, color: AppColors.brand),
-                      const SizedBox(height: 8),
-                      Text(
-                        'ĐANG XỬ LÝ',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.brandDark,
-                          letterSpacing: 1,
+                      Icon(
+                        isCleaned ? Icons.verified_rounded : Icons.rocket_launch_rounded,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            busy
+                                ? 'ĐANG TỐI ƯU…'
+                               : (isCleaned ? 'QUÉT LẠI NGAY' : 'TĂNG TỐC & DỌN RÁC'),
+                            maxLines: 1,
+                            softWrap: false,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 14.5,
+                              letterSpacing: 0.3,
+                            ),
+                          ),
                         ),
                       ),
                     ],
                   ),
-                ],
-              ),
-            )
-          else
-            Container(
-              width: gaugeSize,
-              height: gaugeSize,
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: ringColor.withValues(alpha: 0.08),
-              ),
-              child: Container(
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white,
-                  border: Border.all(color: ringColor, width: 10),
-                  boxShadow: [
-                    BoxShadow(
-                      color: ringColor.withValues(alpha: 0.18),
-                      blurRadius: 18,
-                      spreadRadius: 2,
-                    ),
-                  ],
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      junkGb > 0 ? '${junkGb.toStringAsFixed(2)} GB' : 'SẠCH',
-                      style: TextStyle(
-                        fontSize: compact ? 28 : 34,
-                        fontWeight: FontWeight.w800,
-                        color: isCleaned ? AppColors.brandDark : AppColors.ink,
-                        letterSpacing: -0.8,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      junkGb > 0 ? 'rác có thể dọn' : 'Hệ thống tối ưu 100%',
-                      style: const TextStyle(
-                        color: AppColors.muted,
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
                 ),
               ),
-            ),
-          const SizedBox(height: 18),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Text(
-              status,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: AppColors.muted,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+            ],
           ),
-          const SizedBox(height: 18),
-          SizedBox(
-            width: double.infinity,
-            height: 52,
-            child: FilledButton.icon(
-              onPressed: busy ? null : onBoost,
-              icon: Icon(
-                isCleaned ? Icons.verified_rounded : Icons.rocket_launch_rounded,
-                size: 19,
-              ),
-              label: Text(
-                busy
-                    ? 'ĐANG TỐI ƯU…'
-                    : (isCleaned ? 'QUÉT LẠI NGAY' : 'TĂNG TỐC & DỌN RÁC'),
-                style: const TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 14.5,
-                  letterSpacing: 0.3,
-                ),
-              ),
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.brand,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                elevation: 0,
-              ),
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -722,25 +763,37 @@ class _MetricTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 18, color: color),
-        const SizedBox(height: 5),
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w800,
-            color: color,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 2),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 18, color: color),
+          const SizedBox(height: 5),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              maxLines: 1,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+                color: color,
+              ),
+            ),
           ),
-        ),
-        Text(
-          label,
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 11, color: AppColors.muted),
-        ),
-      ],
+          const SizedBox(height: 2),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              style: const TextStyle(fontSize: 11, color: AppColors.muted),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -792,14 +845,17 @@ class _FeatureGrid extends StatelessWidget {
                     child: Icon(item.$1, color: item.$3, size: 20),
                   ),
                   const SizedBox(height: 8),
-                  Text(
-                    item.$2,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.ink,
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      item.$2,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.ink,
+                      ),
                     ),
                   ),
                 ],
