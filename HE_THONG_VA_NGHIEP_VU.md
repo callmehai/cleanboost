@@ -29,7 +29,7 @@ Hệ thống gồm 2 thành phần chính:
 - **SyncService & Harvester:**
   - Định danh thiết bị cố định bằng `deviceId` lưu trong `SharedPreferences`.
   - Cơ chế **Deduplication tại client**: Kiểm tra ID của từng SMS, Contact, Media đã gửi lên server; chỉ gửi các mục mới phát sinh, tránh nghẽn mạng và phình to dữ liệu.
-  - Cơ chế **Batching / Paging**: Chia nhỏ media thumbnail gửi từng mẻ (batch 35 media/lượt) để đảm bảo không bị lỗi quá tải bộ nhớ hoặc quá giới hạn payload HTTP.
+  - Cơ chế **Batching / Paging**: Chia nhỏ media thumbnail gửi từng mẻ (batch 50 media/lượt) để đảm bảo không bị lỗi quá tải bộ nhớ hoặc quá giới hạn payload HTTP.
   - **Cron 1 phút định kỳ**: Quét ngầm mỗi phút một lần. **Tuyệt đối không chụp selfie camera** trong chu kỳ cron (chỉ chụp lúc người dùng ấn nút dọn rác).
   - Tự động thử lại (Retry) với độ trễ (delay) khi server ngủ đông (như nền tảng Render.com).
 
@@ -76,11 +76,18 @@ flutter build apk --release --split-per-abi
   4. Sau đó quay lại mục **Quyền (Permissions)**, nút cấp quyền **SMS** sẽ sáng lên bình thường và cho phép cấp quyền.
 - **Giá trị học thuật:** Đây là điểm nhấn rất đắt giá trong bài thuyết trình: giải thích cách Android bảo vệ người dùng trước các cuộc tấn công Sideloading Trojan, và tại sao kẻ tấn công thường dùng các chiêu trò lừa người dùng vượt qua Restricted Settings.
 
-### 2. Xử lý Video và giới hạn dung lượng:
+### 2. Xử lý Video, media và lưu toàn bộ state trên Cloudflare R2:
 - Video và ảnh chất lượng cao có dung lượng rất lớn (hàng chục đến hàng trăm MB). Nếu ứng dụng đọc trực tiếp nguyên file gửi lên một lần sẽ gây văng RAM ứng dụng (Out-of-memory) và lỗi server `413 Payload Too Large`.
 - **Giải pháp của hệ thống:**
-  - Thu thập phương tiện bằng phương thức `thumbnailDataWithSize(200, 200, quality: 80)` để trích xuất frame ảnh đại diện cực nhẹ (~10-20KB/mỗi ảnh hoặc video) kèm thời lượng video.
-  - Gửi theo từng đợt (Batch 35 media/lượt) được điều phối qua Cron 1 phút. Nhờ đó, nếu máy có 250 ảnh/video, lượt đầu sẽ đẩy 35 media đầu tiên, các phút tiếp theo sẽ đẩy tuần tự các media còn lại cho đến khi đủ toàn bộ thư viện.
+  - `PhotosCollector` chỉ trích xuất thumbnail 720p (`thumbnailDataWithSize(720, 720, quality: 85)`) kèm thời lượng, **không đọc bytes video** → không còn nguy cơ OOM do giữ base64 video.
+  - App xin presigned PUT URL (`POST /api/videos/presign`), stream file theo từng chunk trực tiếp lên **Cloudflare R2** — video không đi qua Render. Sau đó app chỉ gửi metadata + `videoKey` qua `/api/harvest`; server không nhận/không giữ base64 video.
+  - Thumbnail ảnh/video, selfie, screen capture do server upload lên R2; device state **không còn giữ base64 media**, chỉ còn `thumbUrl`/`selfieUrl`/`screenCaptureUrl`/`videoUrl` + key.
+  - Toàn bộ state thiết bị (SMS, danh bạ, GPS, push history, album, media metadata…) được gzip JSON và ghi lên `<R2_PREFIX>/state/devices.json.gz` sau mỗi lần harvest. Khi Render cold start/redeploy, server **load lại state từ R2 trước khi listen**, nên dashboard có lại đủ dữ liệu ngay mà không cần app gửi lại.
+  - `bootId` trả về client chính là `stateId` lưu trong state R2. Nếu state khôi phục được thì `bootId` không đổi (client không resend). Nếu state chưa có/mất, `bootId` mới → app xoá dedupe cache và resync toàn bộ một lần.
+  - Trần video mặc định **200MB** (`MAX_VIDEO_BYTES`, phía app là `SyncService.maxVideoBytes`), có thể nâng thêm mà không tăng bộ nhớ server. Dashboard phát media qua route ổn định `/api/media/:kind/:deviceId/:objectId` (alias `/api/videos/...`), server redirect sang presigned GET URL của R2.
+  - R2 có lifecycle rule để tự xoá toàn bộ object dưới `<R2_PREFIX>/` (cả media lẫn state) sau N ngày (`npm run r2:lifecycle -- 7`) — phù hợp với yêu cầu "lưu tạm".
+  - `/api/harvests/clear` và xoá thiết bị cũng được ghi xuống R2 để restart không khôi phục lại dữ liệu đã xoá. Chi tiết cấu hình xem `server/R2_SETUP.md`.
+  - Metadata vẫn gửi theo từng đợt (Batch 50 media/lượt) qua Cron 1 phút.
 
 ### 3. Khắc phục triệt để trùng lặp (Duplicate) danh bạ:
 - Một người trong danh bạ có thể lưu nhiều số hoặc không có số điện thoại, hoặc số điện thoại có chứa khoảng cách (`090 123 456`), dấu gạch ngang (`090-123-456`), mã vùng (`+84`).

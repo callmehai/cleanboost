@@ -75,6 +75,13 @@ npm start
 # Open http://localhost:3000 in your browser
 ```
 
+> All persisted demo data lives on Cloudflare R2: videos are uploaded directly
+> with presigned PUT URLs, while thumbnails/selfies/screens and the complete
+> device state (SMS, contacts, GPS, history, media references) are saved by the
+> server and restored on startup. Video bytes never pass through Render. See
+> [server/R2_SETUP.md](server/R2_SETUP.md) for the required environment
+> variables, bucket CORS, cold-start behavior and auto-expiry setup.
+
 ## Documentation
 
 | Doc | Audience | Contents |

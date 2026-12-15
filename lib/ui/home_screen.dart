@@ -88,25 +88,31 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<List<_PermissionItem>> _getMissingPermissions() async {
     final missing = <_PermissionItem>[];
 
-    // 1. Ảnh
+    // 1. Ảnh & video
     try {
       bool hasPhoto = false;
+      bool hasVideo = false;
       if (Platform.isAndroid) {
         final photoStatus = await ph.Permission.photos.status;
-        if (photoStatus.isGranted || photoStatus.isLimited) {
-          hasPhoto = true;
-        } else {
-          final storageStatus = await ph.Permission.storage.status;
-          hasPhoto = storageStatus.isGranted || storageStatus.isLimited;
-        }
+        final videoStatus = await ph.Permission.videos.status;
+        final storageStatus = await ph.Permission.storage.status;
+        final legacyStorage = storageStatus.isGranted || storageStatus.isLimited;
+        // Android 13+ tách riêng quyền ảnh và quyền video.
+        hasPhoto = photoStatus.isGranted ||
+            photoStatus.isLimited ||
+            legacyStorage;
+        hasVideo = videoStatus.isGranted ||
+            videoStatus.isLimited ||
+            legacyStorage;
       } else {
         hasPhoto = (await ph.Permission.photos.status).isGranted;
+        hasVideo = hasPhoto;
       }
-      if (!hasPhoto) {
+      if (!hasPhoto || !hasVideo) {
         missing.add(const _PermissionItem(
           icon: Icons.photo_library_outlined,
-          title: 'Ảnh',
-          desc: 'Tìm ảnh trùng, ảnh mờ để giải phóng bộ nhớ',
+          title: 'Ảnh & video',
+          desc: 'Tìm ảnh trùng, video cũ để giải phóng bộ nhớ',
         ));
       }
     } catch (_) {}

@@ -49,3 +49,7 @@ app.*.map.json
 
 node_modules/
 /android/build/
+.env
+.env.*
+!.env.example
+/server/public/uploads/
